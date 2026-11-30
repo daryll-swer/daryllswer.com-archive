@@ -2,7 +2,7 @@
 title: "Out-of-Band Network Design for Service Provider Networks"
 slug: "out-of-band-network-design-for-service-provider-networks"
 date: "2024-11-12T08:00:00"
-last_modified: "2026-11-14T01:02:35"
+last_modified: "2026-11-24T23:54:05"
 canonical_url: "https://www.daryllswer.com/out-of-band-network-design-for-service-provider-networks/"
 wordpress_id: 2931
 featured_image: "assets/OOB_FT.png"
@@ -143,8 +143,6 @@ In this setup, the access switch operates similarly to the distribution switch, 
 
 Devices that support SLAAC will autoconfigure with EUI-64 if enabled (because this is OOB, it is easier to do MAC mapping) or just regular privacy extensions with stable addressing. Manual IPv6 address config is also an option if required. Power Distribution Units (PDUs), UPSes, and other electronic devices connect to the access switch via their MGMT Ethernet ports, each receiving an IPv6 address for management purposes.
 
-The diagram below illustrates this (DC) implementation from a physical standpoint:
-
 Figure 4 illustrates this data centre implementation from a physical standpoint.
 
 [![](assets/inline/Figure-4_OOB_in_the_DC_Layer_1.png)](assets/inline/Figure-4_OOB_in_the_DC_Layer_1.png)
@@ -226,7 +224,7 @@ For the **OOB**network:
 
 The edge and L3 distribution of the OOB network sits in the first-kilometre, always, but exceptions can *always*exist on a planet as big as Earth.
 
-Figure 6 illustrates illustrates this service provider implementation from a physical standpoint.
+Figure 6 illustrates this service provider implementation from a physical standpoint.
 
 [![](assets/inline/Figure-6_OOB_for_ISP_Layer_1-3074x4320.png)](assets/inline/Figure-6_OOB_for_ISP_Layer_1.png)
 
@@ -246,7 +244,7 @@ There are multiple possible combinations based on the setup, but the key point i
 
 Layer 3 is identical to the data centre variant. It is all centralised on the L3 distribution router of the OOB backbone network.
 
-Figure 7 illustrates illustrates this service provider implementation from a logical standpoint.
+Figure 7 illustrates this service provider implementation from a logical standpoint.
 
 [![](assets/inline/Figure-7_OOB_for_ISP_Layer_2-3-3071x4320.png)](assets/inline/Figure-7_OOB_for_ISP_Layer_2-3.png)
 

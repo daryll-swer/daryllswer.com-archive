@@ -23,19 +23,14 @@
         "tag": "h4"
       }
     ],
+    "source_rights_filtered": true,
     "source_rights_transforms": [
-      {
-        "category": "source_rights_declaration",
-        "count": 1,
-        "sha256": "35fbb5bb0f201e9af950f44d097ad2e030794fa6bd393f3289dadb90b81448bc"
-      },
       {
         "category": "source_site_copyright_container",
         "count": 2,
-        "sha256": "3a42a673e25d906492ba23ba6a865eca7b405539fa7a6f5e9a0d523f101f1fb7"
+        "sha256": "b0498e76e4411c35c666dfd633d6eaefe3473b6c0e6e3bb0df8772107ae5dfcf"
       }
-    ],
-    "source_rights_filtered": true
+    ]
   },
   "assets_manifest": "assets/manifest.json",
   "author": {
@@ -87,20 +82,32 @@
     }
   },
   "hashes": {
-    "canonical_page_html_sha256": "3047a26955929d4d99c7bd93a24c8fd304c913bbf4c522b83dc2a1fc22bd353e",
-    "index_md_sha256": "49928083b658230e895ebc3b308ae88e89c601aa3f704f6e5920ad5e3ec3ef82",
-    "rendered_article_html_sha256": "3b2e013cd774d410135506ba3613a1b8788bedd8c9e079114ac32acd069509d7",
-    "wordpress_post_json_sha256": "12dce822392f867c02ea6c14220f6df4642ceff48e3f824f04f4099c9bd5ead9"
+    "canonical_page_html_sha256": "fac5452c824c845f35ac5f8e4ec179c97c853b423eb05afdb33f54764cf11014",
+    "index_md_sha256": "34a58da1b317a4f336725795d97b62b69320b897cf7eb598c5ab4b827f98688c",
+    "rendered_article_html_sha256": "5d73c80dd38e4a2862f68e28edce8a34d58914b845cbb9f72fbedb1ffa7e91be",
+    "wordpress_post_json_sha256": "e7c87e31dab5de8e834215aeadffc27c393bde093244667590d86cd8b1bf2f64"
   },
   "id": 2836,
-  "modified": "2025-05-21T01:52:12",
+  "modified": "2026-11-25T00:05:04",
   "published": "2023-09-27T20:54:49",
+  "rights": {
+    "copyright_year": 2026,
+    "external_fallback": false,
+    "media_rights": "separate attribution/right notices",
+    "notice_path": "LICENSES/DARYLL-SWER-PROPRIETARY-CONTENT-NOTICE.txt",
+    "original_article_url": "https://www.daryllswer.com/ipv6-router-advertisement-why-is-it-enabled-by-default-on-some-network-vendors/",
+    "publisher": "Daryll Swer",
+    "rights_holder": "Daryll Swer",
+    "rights_status": "proprietary/all-rights-reserved",
+    "scope": "article-text"
+  },
   "slug": "ipv6-router-advertisement-why-is-it-enabled-by-default-on-some-network-vendors",
   "source": {
     "api_url": "https://www.daryllswer.com/wp-json/wp/v2/posts/2836",
     "canonical_html_path": "source/canonical-page.html",
-    "canonical_rendered_content_sha256": "fcb0f096447d9d16e44ed69d5239b93e4e8cf6170eef460590fc2100ff66ef36",
-    "fetched_at": "2026-07-11T09:17:44+00:00",
+    "canonical_page_html_raw_sha256": "1361867c33036633f727de78759a178c3cbe1b46df5223b670fcf2d4cbf4697f",
+    "canonical_rendered_content_sha256": "5a8d2eae95d51ad16e67d8912fc8ffb408a6c584c8a53d434c5686a19194d657",
+    "fetched_at": "2026-11-30T13:50:25+00:00",
     "rendered_article_path": "source/rendered-article.html",
     "wordpress_post_path": "source/wordpress-post.json"
   },
@@ -115,16 +122,5 @@
   "title": "IPv6 Router Advertisement: Why is it enabled by default on some network vendors?",
   "validation": {
     "status": "pending"
-  },
-  "rights": {
-    "rights_holder": "Daryll Swer",
-    "copyright_year": 2026,
-    "rights_status": "proprietary/all-rights-reserved",
-    "notice_path": "LICENSES/DARYLL-SWER-PROPRIETARY-CONTENT-NOTICE.txt",
-    "publisher": "Daryll Swer",
-    "scope": "article-text",
-    "media_rights": "separate attribution/right notices",
-    "external_fallback": false,
-    "original_article_url": "https://www.daryllswer.com/ipv6-router-advertisement-why-is-it-enabled-by-default-on-some-network-vendors/"
   }
 }

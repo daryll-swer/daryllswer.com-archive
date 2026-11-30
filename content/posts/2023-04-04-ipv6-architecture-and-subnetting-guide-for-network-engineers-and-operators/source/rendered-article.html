@@ -4,7 +4,7 @@
 
 
 
-<p class="wp-block-paragraph"><strong>This article has been published on the <a href="https://blog.apnic.net/2023/04/04/ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators/" target="_blank" rel="noreferrer noopener">APNIC blog</a> as well as discussed on a Packet Pushers <a href="https://packetpushers.net/podcast/ipv6-buzz-129-ipv6-architecture-and-subnetting-with-daryll-swer/" target="_blank" rel="noreferrer noopener">podcast</a>. It was also selected for APNIC’s 2023 “<a href="https://blog.apnic.net/2023/12/28/three-of-the-best-ipv6-7/" target="_blank" rel="noreferrer noopener">Three of the best: IPv6</a>”, in addition this article has been offiically linked in APNIC’s <a href="https://www.apnic.net/community/ipv6/deploy-ipv6/#resources" target="_blank" rel="noreferrer noopener">IPv6 BCP</a> under the “Deployment and Addressing Planning” section.</strong></p>
+<p class="wp-block-paragraph"><strong>This article has been published on the <a href="https://blog.apnic.net/2023/04/04/ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators/" target="_blank" rel="noreferrer noopener">APNIC blog</a> as well as discussed on a Packet Pushers <a href="https://packetpushers.net/podcast/ipv6-buzz-129-ipv6-architecture-and-subnetting-with-daryll-swer/" target="_blank" rel="noreferrer noopener">podcast</a>. It was also selected for APNIC’s 2023 “<a href="https://blog.apnic.net/2023/12/28/three-of-the-best-ipv6-7/" target="_blank" rel="noreferrer noopener">Three of the best: IPv6</a>”, in addition this article has been officially linked in APNIC’s <a href="https://www.apnic.net/community/ipv6/deploy-ipv6/#resources" target="_blank" rel="noreferrer noopener">IPv6 BCP</a> under the “Deployment and Addressing Planning” section.</strong></p>
 
 
 
@@ -43,7 +43,7 @@
 
 
 
-<li>All updates were made based on my real-life continous improvement work results, in production.</li>
+<li>All updates were made based on my real-life continuous improvement work results, in production.</li>
 </ul>
 </li>
 
@@ -64,6 +64,14 @@
 <li>4th October 2024
 <ul class="wp-block-list">
 <li>Deleted previously missed, obsolete text on “/127” references, again.</li>
+</ul>
+</li>
+
+
+
+<li>25th November 2026
+<ul class="wp-block-list">
+<li>Fixed a typo for the OOB layer 3 distribution prefix. Was incorrectly “/52” instead of “/56”.</li>
 </ul>
 </li>
 </ul>
@@ -166,7 +174,7 @@
 
 
 
-<h2 class="wp-block-heading">Link prefix</h2>
+<h2 id="h-link-prefix" class="wp-block-heading">Link prefix</h2>
 
 
 
@@ -187,7 +195,7 @@ router B (eth0): 2001:db8::2/64</code></pre>
 
 
 
-<h2 class="wp-block-heading">Routed prefix</h2>
+<h2 id="h-routed-prefix" class="wp-block-heading">Routed prefix</h2>
 
 
 
@@ -325,7 +333,7 @@ router B (eth0): 2001:db8::2/64</code></pre>
 </div>
 
 
-<h2 class="wp-block-heading">Example of the above principles</h2>
+<h2 id="h-example-of-the-above-principles" class="wp-block-heading">Example of the above principles</h2>
 
 
 
@@ -353,7 +361,7 @@ router B (eth0): 2001:db8::2/64</code></pre>
 
 
 
-<h3 class="wp-block-heading">DC/enterprise</h3>
+<h3 id="h-dc-enterprise" class="wp-block-heading">DC/enterprise</h3>
 
 
 
@@ -412,7 +420,7 @@ router B (eth0): 2001:db8::2/64</code></pre>
 <ul class="wp-block-list">
 <li>/52 for Loopback sub-function.
 <ul class="wp-block-list">
-<li>The /52 is sliced into /56 per ‘row’ of devices type. For example, a /56 for OOB edge devices, another /52 for OOB layer 3 distribution, and so on, where each device type gets a /128 from the respective /64.</li>
+<li>The /52 is sliced into /56 per ‘row’ of devices type. For example, a /56 for OOB edge devices, another /56 for OOB layer 3 distribution, and so on, where each device type gets a /128 from the respective /64.</li>
 </ul>
 </li>
 
@@ -624,7 +632,7 @@ router B (eth0): 2001:db8::2/64</code></pre>
 <ul class="wp-block-list">
 <li>/52 for Loopback sub-function.
 <ul class="wp-block-list">
-<li>The /52 is sliced into /56 per ‘row’ of devices type. For example, a /56 for OOB edge devices, another /52 for OOB layer 3 distribution, and so on, where each device type gets a /128 from the respective /64.</li>
+<li>The /52 is sliced into /56 per ‘row’ of devices type. For example, a /56 for OOB edge devices, another /56 for OOB layer 3 distribution, and so on, where each device type gets a /128 from the respective /64.</li>
 </ul>
 </li>
 
@@ -749,7 +757,7 @@ router B (eth0): 2001:db8::2/64</code></pre>
 
 
 
-<h3 class="wp-block-heading">DC/enterprise</h3>
+<h3 id="h-dc-enterprise-0" class="wp-block-heading">DC/enterprise</h3>
 
 
 
@@ -757,7 +765,7 @@ router B (eth0): 2001:db8::2/64</code></pre>
 
 
 
-<p class="wp-block-paragraph">For OOB, we used SLAAC + EUI-64 to auto-generate addresses on network devices and hosts on the OOB VLAN that are easily mappable to their MAC addresses. This means our routers, switches, server nodes, Power Distribution Units (PDUs) (PDUs), and so on, all received a /128 Global Unicast Address (GUA) via SLAAC through the rack-specific OOB switch, which then obtains connectivity from the OOB distribution switch in the OOB rack. For production or main VLANs (customer VMs or machines), you should avoid EUI-64.</p>
+<p class="wp-block-paragraph">For OOB, we used SLAAC + EUI-64 to auto-generate addresses on network devices and hosts on the OOB VLAN that are easily mappable to their MAC addresses. This means our routers, switches, server nodes, Power Distribution Units (PDUs), and so on, all received a /128 Global Unicast Address (GUA) via SLAAC through the rack-specific OOB switch, which then obtains connectivity from the OOB distribution switch in the OOB rack. For production or main VLANs (customer VMs or machines), you should avoid EUI-64.</p>
 
 
 
@@ -777,7 +785,7 @@ router B (eth0): 2001:db8::2/64</code></pre>
 
 
 
-<h2 class="wp-block-heading">What about VPN?</h2>
+<h2 id="h-what-about-vpn" class="wp-block-heading">What about VPN?</h2>
 
 
 
@@ -789,7 +797,7 @@ router B (eth0): 2001:db8::2/64</code></pre>
 
 
 
-<h2 class="wp-block-heading">Global routing approach</h2>
+<h2 id="h-global-routing-approach" class="wp-block-heading">Global routing approach</h2>
 
 
 
@@ -857,7 +865,7 @@ router B (eth0): 2001:db8::2/64</code></pre>
 
 
 
-<h2 class="wp-block-heading">Example</h2>
+<h2 id="h-example" class="wp-block-heading">Example</h2>
 
 
 

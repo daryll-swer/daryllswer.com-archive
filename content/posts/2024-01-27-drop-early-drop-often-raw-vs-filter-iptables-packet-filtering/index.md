@@ -2,7 +2,7 @@
 title: "Drop Early, Drop Often: Raw vs Filter iptables packet filtering"
 slug: "drop-early-drop-often-raw-vs-filter-iptables-packet-filtering"
 date: "2024-01-27T01:09:13"
-last_modified: "2025-05-21T01:52:14"
+last_modified: "2026-11-25T00:00:09"
 canonical_url: "https://www.daryllswer.com/drop-early-drop-often-raw-vs-filter-iptables-packet-filtering/"
 wordpress_id: 3138
 featured_image: "assets/drop_packets_parachutes.webp"
@@ -98,7 +98,7 @@ num   pkts bytes target     prot opt in     out     source               destina
 1      753  402K CT         all  --  *      *       0.0.0.0/0            0.0.0.0/0            NOTRACK
 ```
 
-The iptables filter table test variant were configured as follows, this shows the state after the test including packet counters, the counters look similar in terms of total packets and drops:
+The iptables filter table test variant was configured as follows, this shows the state after the test including packet counters, the counters look similar in terms of total packets and drops:
 
 ```
 root@iptrules:~# iptables -L -v --line -n -t raw
@@ -186,7 +186,7 @@ There’s clearly only a marginal difference, but it does appear the CPU usage w
 
 ## Conclusion
 
-We think it is safe to say that the traffic mixture ratio is definitely a factor on deciding where it is best to deploy filtering rules for a given situation, which was my friend’s original contention. This test does not conform to a strict a controlled environment, but it is sufficient to derive an approximated conclusion.
+We think it is safe to say that the traffic mixture ratio is definitely a factor on deciding where it is best to deploy filtering rules for a given situation, which was my friend’s original contention. This test does not conform to a strictly controlled environment, but it is sufficient to derive an approximated conclusion.
 
 As the ratio of packets being dropped increases, with the ultimate situation that everything is dropped (Test 1), being able to skip the route lookup for those packets brings lower CPU usage.
 
@@ -197,5 +197,4 @@ Essentially, you may want to do something that’s less efficient in the normal 
 It’s worth remembering that connection tracking is expensive and becomes vulnerable to a DDoS attack as the table may flood. I believe that opting for a stateless approach is preferable when the circumstances allow. However, if you are compelled to adopt a stateful approach, it is advisable to establish NoTrack rules for trusted traffic, [BUM traffic](https://en.wikipedia.org/wiki/Broadcast,_unknown-unicast_and_multicast_traffic), as well as trusted BGP/OSPF/LDP neighbours. Additionally, consider dropping certain types of traffic in the raw and filter stages based on your traffic distribution.
 
 My friend’s intention with this test was not to determine the best thing for every situation, but rather to get a small sense of the relative performance of one of these options versus the other.
-
 > **Copyright:** © 2026 Daryll Swer. All rights reserved.
