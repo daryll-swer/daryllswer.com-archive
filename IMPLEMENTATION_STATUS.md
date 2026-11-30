@@ -1,5 +1,19 @@
 # Current Implementation Status
 
+## Archive SEO Fallback Preview
+
+- Approved at baseline `c418c81` and implemented as documentation and
+  a regression test. The per-route preview is in
+  [SEO recovery](docs/SEO_RECOVERY.md#approved-fallback-preview).
+- The test renders all three fixture states offline, checking stable HTML
+  metadata, route-specific robots directives, exact sitemap membership,
+  RSS item order and archive URLs, and external-original rights provenance.
+- All 188 regressions passed, plus lock verification, compilation, offline
+  validation (zero errors/warnings), public-safety and whitespace checks.
+  A normal-state render produced byte-identical generated output. No renderer,
+  workflow, source status or deployed SEO settings changed. Verify publication
+  against the exact release commit using [the handoff guide](docs/HANDOFF.md).
+
 ## Main Archive Efficiency and Maintainability
 
 - Baseline: public `main` at `379a384`. The public workflow has a standard
