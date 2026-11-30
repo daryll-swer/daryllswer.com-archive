@@ -2,26 +2,19 @@
 
 ## Current Objective
 
-Human-first README and chat-independent handoff, approved 2026-11-20.
-Implementation is published; repository history before this task is at
-`9d201c713dabed3f94a3deca8c74f1d34019707d`.
+Public mirror efficiency and maintainability. Baseline: `379a384`.
+The human-first README and chat-independent handoff are already published;
+see the implementation ledger for their evidence.
 
 ## Work and Completion Gates
 
-1. Complete: concise human README, prominent archive link, agent reading
-   order and reproducible maintenance instructions.
-2. Complete: retain historical checkpoints under `docs/history/`; keep
-   current state and owner actions in the root documents.
-3. Complete: export `PLANS.md`, narrowly verify legacy backup snapshots and test
-   legacy-to-new publication without executing snapshot code.
-4. Complete: 176 regressions, compilation, offline integrity, safety scan,
-   clean-checkout deterministic rendering, repository-only recovery and
-   extracted 506-file payload checksum/offline-reader verification.
-5. Complete: implementation publication, exact-revision CI/Pages verification
-   and reviewed private tooling-pin adoption. README rendering passes desktop
-   and mobile checks. See the ledger for revision/run evidence.
-6. Pending: verify production snapshot migration after the next normal weekly
-   backup. Do not dispatch an extra run or claim local tests prove migration.
+1. Complete locally: digest-only media audit results and benchmark, preserving full
+   downloads, image validation, safety limits and independent staging checks.
+2. Complete locally: shared CI/Pages verification and replacement of the deploy-only checkout
+   with a fail-closed current-main API check.
+3. Release: verify exact-revision CI/Pages and compare the next normal scheduled
+   reconciliation without an extra dispatch. See the ledger for the local
+   checks and the baseline run to compare against.
 
 ## Owner Follow-ups
 
@@ -36,20 +29,19 @@ Implementation is published; repository history before this task is at
 
 Preserve rights, article/media bytes, source-first SEO, atomic reconciliation,
 source-freeze safeguards, schedules and permissions. No payment method, paid
-capacity, history rewrite or accelerated backup retries. Historical approvals
+capacity, history rewrite or accelerated backup retries. The private backup
+repository, tooling pin and schedule are out of scope. Historical approvals
 are evidence, not permission for a new consequential action.
 
 ## Next Pickup
 
 Read [AGENTS.md](AGENTS.md), then this plan and
 [the current ledger](IMPLEMENTATION_STATUS.md). Inspect current Git and remote
-state before continuing. Implementation workers have finished. The next safe
-action is a read-only check after the normal scheduled private backup: verify
-its tooling/source record and `snapshot/data/PLANS.md`, then record success or
-the precise blocker. Private access still requires current authorisation. Do
-not depend on a prior chat, worker session or local temp path. No owner decision
-is needed for this pending verification; the two account follow-ups above are
-separate.
+state before continuing. Check release evidence against the published SHA.
+If CI and Pages passed, use the next normal scheduled canonical run on that
+revision or a descendant to compare media checks and reconciliation timings.
+Do not depend on a prior chat, worker session or local temp path. The account
+follow-ups above are separate.
 
 ## References
 

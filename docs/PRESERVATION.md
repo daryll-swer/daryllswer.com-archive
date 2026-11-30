@@ -132,8 +132,8 @@ hand-edited.
 Review the executable-tooling diff and transition tests before updating the
 private repository's `BACKUP_TOOLING_SHA` to a full approved commit. Update no
 schedule, permission or operating-basis guard. Record local transition results
-separately from production: plan inclusion in the private snapshot is pending
-until its next normal scheduled run succeeds and its package is verified.
+separately from production: a tooling change is not verified on the private
+snapshot until a normal scheduled run succeeds and its package is checked.
 Future upgrades or rollback must explicitly recognise and test the installed
 predecessor's file policy before changing the pin. An arbitrary new pin is not
 automatically compatible; rejection must retain the existing snapshot.

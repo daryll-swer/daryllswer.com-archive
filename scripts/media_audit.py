@@ -128,7 +128,8 @@ class ByteBudget:
             return amount
 
 
-def _read_image(url: str, audit_deadline: float, budget: ByteBudget) -> tuple[bytes, str]:
+def _read_image(url: str, audit_deadline: float, budget: ByteBudget) -> tuple[str, int]:
+    """Hash the complete response only after every raster frame has decoded."""
     parsed = urllib.parse.urlsplit(url)
     original_host = (parsed.hostname or "").lower()
     if not is_approved_media_url(url):
@@ -155,9 +156,13 @@ def _read_image(url: str, audit_deadline: float, budget: ByteBudget) -> tuple[by
         content_type = response.headers.get_content_type().lower()
         if content_type not in {mime for values in FORMAT_MIME.values() for mime in values}:
             raise ValueError(f"media response has an unsupported image MIME type ({content_type})")
-        length = response.headers.get("Content-Length")
-        if length and int(length) > MAX_FILE_BYTES:
-            raise ValueError("media response exceeds byte limit")
+        length_header = response.headers.get("Content-Length")
+        length = int(length_header) if length_header is not None else None
+        if length is not None:
+            if length < 0:
+                raise ValueError("media response has a negative Content-Length")
+            if length > MAX_FILE_BYTES:
+                raise ValueError("media response exceeds byte limit")
         chunks = bytearray()
         while True:
             remaining_time = request_deadline - time.monotonic()
@@ -183,12 +188,13 @@ def _read_image(url: str, audit_deadline: float, budget: ByteBudget) -> tuple[by
             chunks.extend(chunk)
             if len(chunks) > MAX_FILE_BYTES:
                 raise ValueError("media response exceeds byte limit")
-    data = bytes(chunks)
+    if length is not None and len(chunks) != length:
+        raise ValueError("media response length does not match Content-Length")
     try:
         previous_pixel_limit = Image.MAX_IMAGE_PIXELS
         Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS * 2
         try:
-            image_context = Image.open(io.BytesIO(data), formats=ALLOWED_IMAGE_FORMATS)
+            image_context = Image.open(io.BytesIO(chunks), formats=ALLOWED_IMAGE_FORMATS)
         finally:
             Image.MAX_IMAGE_PIXELS = previous_pixel_limit
         with image_context as image:
@@ -210,20 +216,20 @@ def _read_image(url: str, audit_deadline: float, budget: ByteBudget) -> tuple[by
                 image.load()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
         raise ValueError("invalid or unsafe image bytes") from exc
-    return data, content_type
+    return hashlib.sha256(chunks).hexdigest(), len(chunks)
 
 
 def _fetch_process_entry(sender, url: str, deadline: float, max_bytes: int) -> None:
     try:
-        data, mime = _read_image(url, deadline, ByteBudget(max_bytes))
-        sender.send((data, mime, None))
+        digest, count = _read_image(url, deadline, ByteBudget(max_bytes))
+        sender.send((digest, count, None))
     except BaseException as exc:
-        sender.send((b"", "", f"{type(exc).__name__}: {exc}"))
+        sender.send((None, 0, f"{type(exc).__name__}: {exc}"))
     finally:
         sender.close()
 
 
-def _fetch_image_bounded(url: str, audit_deadline: float, max_bytes: int) -> tuple[bytes, str]:
+def _fetch_image_bounded(url: str, audit_deadline: float, max_bytes: int) -> tuple[str | None, int, str | None]:
     timeout = min(REQUEST_TIMEOUT_SECONDS, max(0.01, audit_deadline - time.monotonic()))
     return run_bounded_process(_fetch_process_entry, (url, audit_deadline, max_bytes), timeout)
 
@@ -231,6 +237,7 @@ def _fetch_image_bounded(url: str, audit_deadline: float, max_bytes: int) -> tup
 def _audit_media_impl(manifest: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Audit all unique archived image URLs; any failure makes the audit incomplete."""
     mapped: dict[str, list[dict[str, Any]]] = {}
+    verified_hashes: dict[Path, str] = {}
     for post in manifest.get("posts", []):
         bundle = post.get("bundle_path")
         if not isinstance(bundle, str):
@@ -249,12 +256,18 @@ def _audit_media_impl(manifest: dict[str, Any]) -> tuple[list[dict[str, Any]], d
             if not local_path.is_file():
                 raise ValueError(f"archived media file is missing: {asset_path}")
             recorded_hash = asset.get("sha256") or asset.get("checksum")
-            actual_hash = hashlib.sha256(local_path.read_bytes()).hexdigest()
+            # Share the byte read, not the checksum or URL checks on each record.
+            if local_path not in verified_hashes:
+                with local_path.open("rb") as stream:
+                    verified_hashes[local_path] = hashlib.file_digest(stream, "sha256").hexdigest()
+            actual_hash = verified_hashes[local_path]
             if not recorded_hash or recorded_hash != actual_hash:
                 raise ValueError(f"archived media hash does not match its asset manifest: {asset_path}")
             if not is_approved_media_url(url):
                 raise ValueError(f"archived media URL is not approved HTTPS: {url}")
-            mapped.setdefault(url, []).append({"post_id": post["id"], "asset_path": asset_path})
+            mapped.setdefault(url, []).append({
+                "post_id": post["id"], "asset_path": asset_path, "old_sha256": actual_hash,
+            })
 
     start = time.monotonic()
     deadline = start + DEADLINE_SECONDS
@@ -290,32 +303,29 @@ def _audit_media_impl(manifest: dict[str, Any]) -> tuple[list[dict[str, Any]], d
                 break
             for future in done:
                 url, targets, reservation = futures.pop(future)
+                # A failed or terminated request retains the full reservation.
                 try:
-                    data, _, error = future.result()
-                    if error:
-                        budget.settle(reservation, reservation)
-                        failures.append({"source_url": url, "error": error})
-                        continue
-                    budget.settle(reservation, len(data))
-                    completed_bytes += len(data)
-                    digest = hashlib.sha256(data).hexdigest()
-                    for target in targets:
-                        bundle = next(post["bundle_path"] for post in manifest["posts"] if post["id"] == target["post_id"])
-                        local = safe_asset_path(bundle, Path(target["asset_path"]).relative_to(bundle).as_posix())
-                        old = hashlib.sha256(local.read_bytes()).hexdigest()
-                        if old != digest:
-                            updates.append({"source_url": url, "post_id": target["post_id"], "asset_path": target["asset_path"], "old_sha256": old, "new_sha256": digest})
+                    digest, count, error = future.result()
                 except Exception as exc:
-                    budget.settle(reservation, reservation)
                     failures.append({"source_url": url, "error": f"{type(exc).__name__}: {exc}"})
+                    continue
+                if error is not None:
+                    failures.append({"source_url": url, "error": error})
+                    continue
+                if digest is None or not 0 < count <= reservation:
+                    failures.append({"source_url": url, "error": "invalid media request result"})
+                    continue
+                budget.settle(reservation, count)
+                completed_bytes += count
+                for target in targets:
+                    if target["old_sha256"] != digest:
+                        updates.append({"source_url": url, **target, "new_sha256": digest})
             fill_slots()
-        if futures:
-            for future, (url, _, reservation) in futures.items():
-                future.cancel()
-                budget.settle(reservation, reservation)
-                failures.append({"source_url": url, "error": "TimeoutError: media audit deadline exceeded"})
-            for url, _ in urls:
-                failures.append({"source_url": url, "error": "TimeoutError: media audit deadline exceeded"})
+        for future, (url, _, _) in futures.items():
+            future.cancel()
+            failures.append({"source_url": url, "error": "TimeoutError: media audit deadline exceeded"})
+        for url, _ in urls:
+            failures.append({"source_url": url, "error": "TimeoutError: media audit deadline exceeded"})
     status = "complete" if not failures else "incomplete"
     return updates, {
         "status": status,

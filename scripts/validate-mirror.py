@@ -2024,6 +2024,7 @@ def validate_pages_deployment_workflow(errors: list[str]) -> None:
         errors.append("Pages deployment workflow missing")
         return
     text = path.read_text(encoding="utf-8", errors="replace")
+    build, _, deploy = text.partition("\n  deploy:\n")
     required = {
         "push to main": r"(?m)^\s*push:\s*$[\s\S]*?branches:\s*\[main\]",
         "manual dispatch": r"(?m)^\s*workflow_dispatch:\s*$",
@@ -2033,9 +2034,6 @@ def validate_pages_deployment_workflow(errors: list[str]) -> None:
         "successful canonical run guard": r"workflow_run\.conclusion == 'success'",
         "canonical main branch guard": r"workflow_run\.head_branch == 'main'",
         "canonical repository identity guard": r"workflow_run\.head_repository\.full_name == github\.repository",
-        "build checkout exact event SHA": r"ref:\s*\$\{\{\s*github\.sha\s*\}\}",
-        "deployment checkout exact event SHA": r"ref:\s*\$\{\{\s*github\.sha\s*\}\}",
-        "pre-deployment main revision guard": r"Recheck current main immediately before deployment",
         "deployment retry gate": r"scripts/pages-deployment-gate\.py",
         "Pages deployment action": r"actions/deploy-pages@[0-9a-f]{40}",
         "Pages environment": r"name:\s*github-pages",
@@ -2045,8 +2043,29 @@ def validate_pages_deployment_workflow(errors: list[str]) -> None:
         matches = re.findall(pattern, text)
         if not matches:
             errors.append(f"Pages deployment workflow missing {label}")
-    if text.count("ref: ${{ github.sha }}") != 2:
-        errors.append("Pages build and deploy must both check out the exact GITHUB_SHA")
+    if not re.search(r"actions/checkout@[0-9a-f]{40}[^\n]*\n        with:\n          ref: \$\{\{ github\.sha \}\}", build):
+        errors.append("Pages build must check out the exact GITHUB_SHA")
+    if "actions/checkout@" in deploy:
+        errors.append("Pages deploy must not check out the repository")
+    guard = re.search(
+        r"(?ms)^      - name: Recheck current main immediately before deployment\n(.*?)(?=^      - |\Z)",
+        deploy,
+    )
+    action = re.search(r"(?m)^        uses: actions/deploy-pages@[0-9a-f]{40}", deploy)
+    if not guard or not action or guard.end() > action.start():
+        errors.append("Pages deploy must check current main before the deployment action")
+    else:
+        for marker in (
+            "GH_TOKEN: ${{ github.token }}",
+            "REVISION: ${{ github.sha }}",
+            "/git/ref/heads/main",
+        ):
+            if marker not in guard[1]:
+                errors.append(f"Pages pre-deployment main guard missing {marker}")
+        if re.search(r"(?m)^        (if|continue-on-error):", guard[1]):
+            errors.append("Pages pre-deployment main guard must run and fail closed")
+    if not re.search(r"(?m)^    permissions:\n      contents: read$", deploy):
+        errors.append("Pages deploy must retain contents: read for its current-main check")
     if "workflow_call:" in text or "inputs.revision" in text:
         errors.append("Pages deployment must not use reusable-workflow revision overrides")
 

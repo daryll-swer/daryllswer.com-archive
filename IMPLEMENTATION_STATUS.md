@@ -1,10 +1,33 @@
 # Current Implementation Status
 
+## Main Archive Efficiency and Maintainability
+
+- Baseline: public `main` at `379a384`. The public workflow has a standard
+  hosted runner; this work does not change private backup allowance or policy.
+- A local PNG benchmark ran the same seven iterations per revision with locked
+  CPython 3.12 dependencies, real image decoding and bounded subprocesses.
+  Both versions fetched two fixture responses totalling 6,302,343 bytes and
+  reported identical update records. Worker result serialisation dropped
+  from 6,302,409 to 174 bytes; local asset hash opens dropped from six to three.
+  Median wall time was 70 ms before and 64 ms after on this fixture; neither
+  production time nor peak process-tree memory was measured.
+- Reproduce with `python tests/benchmark_media_audit.py <checkout>` for each
+  revision after installing the locked dependencies. The fixture has no
+  upstream network dependency.
+- All 187 regressions passed, including unchanged/shared URLs, incomplete
+  responses, timeouts, stale staged bytes, and wrong, malformed or unavailable
+  GitHub ref data. Hash-lock consistency, compilation, offline validation
+  (zero errors/warnings), public-safety and whitespace checks passed.
+- Release verification: match the published SHA to successful CI and Pages
+  build/deploy and to the latest successful Pages deployment. Compare the
+  next normal scheduled canonical run with baseline run
+  [46432381821](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46432381821);
+  do not dispatch an additional run.
+
 ## Human-First README and Chat-Independent Handoff
 
-- Updated: 2026-11-20. Status: implemented and published; normal weekly backup
-  migration remains pending.
-- Active specification and next action: [PLANS.md](PLANS.md).
+- Published 2026-11-20. The handoff changes and snapshot format migration
+  are complete.
 - Baseline: clean `main`, matching remote
   `9d201c713dabed3f94a3deca8c74f1d34019707d`.
 - Implementation and review are complete. No previous agent session is
@@ -43,10 +66,10 @@
   `BACKUP_ZERO_PAID_OVERAGE_VERIFIED=true`, workflow, schedule and permissions
   are unchanged. Private README receipt: `700187c`. No extra backup dispatch
   or historical payload edit occurred.
-- Production backup inclusion remains pending the next normal weekly run.
-  The last observed successful backup run `44092951498` predates this change
-  and preserves source `9d201c7` using legacy tooling. Do not infer migration
-  from the variable change or local tests.
+- The 24 November scheduled backup run `45419053895` completed preparation
+  and publication for source `b16365d`. The published snapshot's manifest
+  digest matched the backup record; its `snapshot/data/PLANS.md` matched
+  the source Git blob. This proves migration, not current backup freshness.
 - This documentation receipt is a successor to the tested implementation.
   Verify the currently deployed SHA afresh using [HANDOFF.md](docs/HANDOFF.md),
   rather than treating the historical run IDs above as current-state proof.
