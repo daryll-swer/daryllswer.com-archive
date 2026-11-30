@@ -16,19 +16,14 @@
         "tag": "p"
       }
     ],
+    "source_rights_filtered": true,
     "source_rights_transforms": [
-      {
-        "category": "source_rights_declaration",
-        "count": 1,
-        "sha256": "35fbb5bb0f201e9af950f44d097ad2e030794fa6bd393f3289dadb90b81448bc"
-      },
       {
         "category": "source_site_copyright_container",
         "count": 2,
-        "sha256": "3a42a673e25d906492ba23ba6a865eca7b405539fa7a6f5e9a0d523f101f1fb7"
+        "sha256": "b0498e76e4411c35c666dfd633d6eaefe3473b6c0e6e3bb0df8772107ae5dfcf"
       }
-    ],
-    "source_rights_filtered": true
+    ]
   },
   "assets_manifest": "assets/manifest.json",
   "author": {
@@ -126,20 +121,32 @@
     }
   },
   "hashes": {
-    "canonical_page_html_sha256": "40a4d5fe15e49f4b5d43f95a1441bcff3caaa2bac51dac15b45e2799d3b9a568",
-    "index_md_sha256": "67d857911631252cae9838a84b2759adb1aa9142607c65928c93b21fb4fe552a",
-    "rendered_article_html_sha256": "052be600754e2e38cee6f838fe4b2711f25d0e42469288f4d091fb7fd68215c9",
-    "wordpress_post_json_sha256": "1cfe51ec5ad878804058115f7b71bb7ab3655f13b05232de87069d342865242b"
+    "canonical_page_html_sha256": "b3e6fcc8a717ac81560df3c01a65852badcb18ef9bb99f6d6d5485dbeebe57eb",
+    "index_md_sha256": "ca71ac63e63e69b5ed6a613f9b0b0d81659428f0931c79a4f77702ebb43bf881",
+    "rendered_article_html_sha256": "c5056764a166e2e2054451f863c6fed63600ad576bd341d63a05c69a21254957",
+    "wordpress_post_json_sha256": "5ff54d6ccf9291dcf6887b6004688df2cd512eb70880df5881e033e7da7dba07"
   },
   "id": 269,
-  "modified": "2026-05-30T00:09:08",
+  "modified": "2026-11-25T00:07:23",
   "published": "2021-06-08T20:32:48",
+  "rights": {
+    "copyright_year": 2026,
+    "external_fallback": false,
+    "media_rights": "separate attribution/right notices",
+    "notice_path": "LICENSES/DARYLL-SWER-PROPRIETARY-CONTENT-NOTICE.txt",
+    "original_article_url": "https://www.daryllswer.com/edge-router-bng-optimisation-guide-for-isps/",
+    "publisher": "Daryll Swer",
+    "rights_holder": "Daryll Swer",
+    "rights_status": "proprietary/all-rights-reserved",
+    "scope": "article-text"
+  },
   "slug": "edge-router-bng-optimisation-guide-for-isps",
   "source": {
     "api_url": "https://www.daryllswer.com/wp-json/wp/v2/posts/269",
     "canonical_html_path": "source/canonical-page.html",
-    "canonical_rendered_content_sha256": "4bcf3d5fbbd21d1dbe2d21e185cf3040237aa95ed35507f2f2888191b2c0d076",
-    "fetched_at": "2026-07-11T09:17:44+00:00",
+    "canonical_page_html_raw_sha256": "5a7b7ea49e431b30cfa69b126980a14ad3c01451dc69efa9a7ee2a23ca59e038",
+    "canonical_rendered_content_sha256": "ebd3662bfaee461164e18c3cb89a9a19a8b6a3ed0ee6be405e58550dcd69c979",
+    "fetched_at": "2026-11-30T13:50:25+00:00",
     "rendered_article_path": "source/rendered-article.html",
     "wordpress_post_path": "source/wordpress-post.json"
   },
@@ -220,16 +227,5 @@
   "title": "Edge Router & BNG Optimisation Guide for ISPs",
   "validation": {
     "status": "pending"
-  },
-  "rights": {
-    "rights_holder": "Daryll Swer",
-    "copyright_year": 2026,
-    "rights_status": "proprietary/all-rights-reserved",
-    "notice_path": "LICENSES/DARYLL-SWER-PROPRIETARY-CONTENT-NOTICE.txt",
-    "publisher": "Daryll Swer",
-    "scope": "article-text",
-    "media_rights": "separate attribution/right notices",
-    "external_fallback": false,
-    "original_article_url": "https://www.daryllswer.com/edge-router-bng-optimisation-guide-for-isps/"
   }
 }

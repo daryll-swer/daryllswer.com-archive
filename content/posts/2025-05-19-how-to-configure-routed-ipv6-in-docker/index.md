@@ -2,7 +2,7 @@
 title: "How to configure routed IPv6 in Docker"
 slug: "how-to-configure-routed-ipv6-in-docker"
 date: "2025-05-19T08:30:00"
-last_modified: "2025-05-19T12:04:34"
+last_modified: "2026-11-24T23:49:19"
 canonical_url: "https://www.daryllswer.com/how-to-configure-routed-ipv6-in-docker/"
 wordpress_id: 5136
 featured_image: "assets/Docker-IPv6.png"
@@ -28,7 +28,7 @@ I had planned to write a more detailed article on how to do IPv6 with Docker in 
 
 ## What does ‘routed’ really mean?
 
-In this context, the IPv6 prefix is reachable via native Layer 3 packets forwarding without hacks like NAT66 and/or NDP proxying. Specifically, in the Docker additional context, it means the Docker ‘network’ isn’t bridged with the [host’s underlying network infrastructure](https://docs.docker.com/engine/network/drivers/macvlan/#bridge-mode), and containers aren’t relying on the host’s IPv6 address for connectivity.
+In this context, the IPv6 prefix is reachable via native Layer 3 packet forwarding without hacks like NAT66 and/or NDP proxying. Specifically, in the Docker additional context, it means the Docker ‘network’ isn’t bridged with the [host’s underlying network infrastructure](https://docs.docker.com/engine/network/drivers/macvlan/#bridge-mode), and containers aren’t relying on the host’s IPv6 address for connectivity.
 
 In other words, routing means **no** bridging, **no** NAT-ting, **no** sharing of the host’s public IPv6 address on the WAN interface. It’s completely Layer 3 native packet forwarding from your network infrastructure to the host’s Docker network segment.
 
@@ -95,5 +95,4 @@ If you want to continue using Docker’s built-in iptables manipulation, then re
 ## Conclusion
 
 As we’ve seen in this post, routed IPv6 with Docker doesn’t need to be complex.
-
 > **Copyright:** © 2026 Daryll Swer. All rights reserved.

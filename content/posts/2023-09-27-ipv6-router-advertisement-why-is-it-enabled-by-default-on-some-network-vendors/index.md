@@ -2,7 +2,7 @@
 title: "IPv6 Router Advertisement: Why is it enabled by default on some network vendors?"
 slug: "ipv6-router-advertisement-why-is-it-enabled-by-default-on-some-network-vendors"
 date: "2023-09-27T20:54:49"
-last_modified: "2025-05-21T01:52:12"
+last_modified: "2026-11-25T00:05:04"
 canonical_url: "https://www.daryllswer.com/ipv6-router-advertisement-why-is-it-enabled-by-default-on-some-network-vendors/"
 wordpress_id: 2836
 featured_image: "assets/IPv6_RA_featured_Image.png"
@@ -31,13 +31,13 @@ Since IPv6 RAs are required and meant for LAN use cases for SLAAC/DHCPv6 and the
 
 ### Security standpoint
 
-There are well documented [security risks](https://blogs.infoblox.com/ipv6-coe/holding-ipv6-neighbor-discovery-to-a-higher-standard-of-security/) related to IPv6 RA, which can be exasperated when a network operator enables RA on interfaces that do not need it. Then there is another angle related to hyper-specific security issues that we cannot foresee—What do I mean by this? I am referring to undiscovered security holes, that an attacker may discover, whereby such a security hole could allow an attacker to crash a router’s OS or crash the corresponding daemon(s) simply by sending malformed RA packets. Even the godfather of network protocols, BGP, is not bullet-proof to malformed packets, see instances [here](https://labs.ripe.net/author/emileaben/unknown-attribute-28-a-source-of-entropy-in-interdomain-routing/) and [here](https://blog.benjojo.co.uk/post/bgp-path-attributes-grave-error-handling) from 2023 alone.
+There are well documented [security risks](https://blogs.infoblox.com/ipv6-coe/holding-ipv6-neighbor-discovery-to-a-higher-standard-of-security/) related to IPv6 RA, which can be exacerbated when a network operator enables RA on interfaces that do not need it. Then there is another angle related to hyper-specific security issues that we cannot foresee—What do I mean by this? I am referring to undiscovered security holes, that an attacker may discover, whereby such a security hole could allow an attacker to crash a router’s OS or crash the corresponding daemon(s) simply by sending malformed RA packets. Even the godfather of network protocols, BGP, is not bullet-proof to malformed packets, see instances [here](https://labs.ripe.net/author/emileaben/unknown-attribute-28-a-source-of-entropy-in-interdomain-routing/) and [here](https://blog.benjojo.co.uk/post/bgp-path-attributes-grave-error-handling) from 2023 alone.
 
 ### Performance standpoint and network noise
 
 IPv6 NDP in general and in specific to RA, rely on multicast routing on a given link. What this means is multicast packets are delivered to all devices on a network link, regardless of whether they are interested in receiving them or not. This can lead to unnecessary traffic load on the network, i.e. the usual [BUM traffic](https://en.wikipedia.org/wiki/Broadcast,_unknown-unicast_and_multicast_traffic). Now imagine the situation in production at scale, where you have hundreds to thousands of members or devices in an IXP LAN, where all members decided to ignore IPv6 RA configuration and all are flooding IPv6 RAs – Yeah, not a smart practice, now is it?
 
-Therefore, with all the potential performance and security risks that come with general misconfigurations and/or unneeded configurations (such enabling IPv6 RA on interfaces that do not need it), as a network engineering professional, it is your both your job responsibility and as a working professional in good faith, to ensure that IPv6 RA misconfigurations are completely avoided network-wide.
+Therefore, with all the potential performance and security risks that come with general misconfigurations and/or unneeded configurations (such enabling IPv6 RA on interfaces that do not need it), as a network engineering professional, it is both your job and responsibility and as a working professional in good faith, to ensure that IPv6 RA misconfigurations are completely avoided network-wide.
 
 I did a quick packet capture on my port that is connected to [ExtremeIX Bangalore](https://bgp.tools/ixp/Extreme+IX+Bangalore), and as expected I found some network operators who failed to correctly configure IPv6 RA on their equipment. Here there are two members, one is using Cisco equipment and the other is using MikroTik equipment, which we derived from the MAC addresses.
 
@@ -119,5 +119,4 @@ Yet in the world of networking, proactive mindset towards improving the human-ne
 Therefore, I think vendors ought to do more and make proactive efforts with “sensible defaults”, not just for IPv6 RAs to be disabled by default on a global level, but for anything else we could think of that would warrant a sensible default.
 
 IPv6 RA is an essential part of IPv6 SLAAC and DHCPv6, but it is important to carefully remember, IPv6 RAs are not required nor suitable for all situations, and therefore it should be explicitly disabled when not required and enable it only on an interface where you require its functionalities.
-
 > **Copyright:** © 2026 Daryll Swer. All rights reserved.

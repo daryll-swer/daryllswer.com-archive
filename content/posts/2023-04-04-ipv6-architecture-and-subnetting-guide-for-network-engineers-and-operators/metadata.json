@@ -23,19 +23,14 @@
         "tag": "h4"
       }
     ],
+    "source_rights_filtered": true,
     "source_rights_transforms": [
-      {
-        "category": "source_rights_declaration",
-        "count": 1,
-        "sha256": "35fbb5bb0f201e9af950f44d097ad2e030794fa6bd393f3289dadb90b81448bc"
-      },
       {
         "category": "source_site_copyright_container",
         "count": 2,
-        "sha256": "3a42a673e25d906492ba23ba6a865eca7b405539fa7a6f5e9a0d523f101f1fb7"
+        "sha256": "b0498e76e4411c35c666dfd633d6eaefe3473b6c0e6e3bb0df8772107ae5dfcf"
       }
-    ],
-    "source_rights_filtered": true
+    ]
   },
   "assets_manifest": "assets/manifest.json",
   "author": {
@@ -93,20 +88,32 @@
     }
   },
   "hashes": {
-    "canonical_page_html_sha256": "846df35e440371cdf9e93750c892a439c9ca9e806b2ce9bf8d8ef32f3901117b",
-    "index_md_sha256": "d02af05ba403ad682e22ad1066fc6f9c9691f89bd827eff76901e903113748a1",
-    "rendered_article_html_sha256": "9219b2d1c182fa7efa093ee06eaff59a231b4555f8b71645e72dd8aebca07517",
-    "wordpress_post_json_sha256": "f02e36614498968dee900e43270a9899a5fb0ce82dbe21e4e839229367d9741d"
+    "canonical_page_html_sha256": "807bb236cbac958c2fbadc1e49764d044a5174158a74dbd6759a51165472f0e9",
+    "index_md_sha256": "a3c5360a78758b82bb3ae02b9143e1976b8f993634e6820dab3219d9a06b03d4",
+    "rendered_article_html_sha256": "45c14a57de39b719e6dd974ed227662c2edb9c47204f7439dd0651237a233996",
+    "wordpress_post_json_sha256": "e2cbc46527c0f92e57641c9f10914d9ad78597d0bb1911175280ceee593a2c86"
   },
   "id": 1512,
-  "modified": "2026-06-06T17:44:32",
+  "modified": "2026-11-25T00:19:23",
   "published": "2023-04-04T04:30:00",
+  "rights": {
+    "copyright_year": 2026,
+    "external_fallback": false,
+    "media_rights": "separate attribution/right notices",
+    "notice_path": "LICENSES/DARYLL-SWER-PROPRIETARY-CONTENT-NOTICE.txt",
+    "original_article_url": "https://www.daryllswer.com/ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators/",
+    "publisher": "Daryll Swer",
+    "rights_holder": "Daryll Swer",
+    "rights_status": "proprietary/all-rights-reserved",
+    "scope": "article-text"
+  },
   "slug": "ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators",
   "source": {
     "api_url": "https://www.daryllswer.com/wp-json/wp/v2/posts/1512",
     "canonical_html_path": "source/canonical-page.html",
-    "canonical_rendered_content_sha256": "b6cbc20cd64dc4825ac6033ac28c544cb38de8f1cd9e4719ce590b489ebc55af",
-    "fetched_at": "2026-07-11T09:17:44+00:00",
+    "canonical_page_html_raw_sha256": "0ff3de857351f84ffaa61efdbe5d51e89730473b54729d3c0f6b78d14044eccd",
+    "canonical_rendered_content_sha256": "75da1d279ea294d4fa6f4ddfabbc3bae420f61141d93736504c571ead0349b26",
+    "fetched_at": "2026-11-30T13:50:25+00:00",
     "rendered_article_path": "source/rendered-article.html",
     "wordpress_post_path": "source/wordpress-post.json"
   },
@@ -157,16 +164,5 @@
   "title": "IPv6 Architecture and Subnetting Guide for Network Engineers and Operators",
   "validation": {
     "status": "pending"
-  },
-  "rights": {
-    "rights_holder": "Daryll Swer",
-    "copyright_year": 2026,
-    "rights_status": "proprietary/all-rights-reserved",
-    "notice_path": "LICENSES/DARYLL-SWER-PROPRIETARY-CONTENT-NOTICE.txt",
-    "publisher": "Daryll Swer",
-    "scope": "article-text",
-    "media_rights": "separate attribution/right notices",
-    "external_fallback": false,
-    "original_article_url": "https://www.daryllswer.com/ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators/"
   }
 }

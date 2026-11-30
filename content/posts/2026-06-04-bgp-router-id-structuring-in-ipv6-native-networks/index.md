@@ -2,7 +2,7 @@
 title: "BGP Router ID Structuring in IPv6 Native Networks"
 slug: "bgp-router-id-structuring-in-ipv6-native-networks"
 date: "2026-06-04T14:36:35"
-last_modified: "2026-08-17T02:29:23"
+last_modified: "2026-11-24T21:07:21"
 canonical_url: "https://www.daryllswer.com/bgp-router-id-structuring-in-ipv6-native-networks/"
 wordpress_id: 5324
 featured_image: "assets/BGP_RouterID_FT-scaled.jpg"
@@ -15,11 +15,23 @@ tags:
 ---
 ![BGP Router ID Structuring in IPv6 Native Networks](assets/BGP_RouterID_FT-scaled.jpg)
 
-> Originally published at [Swer Networks](https://www.swernetworks.com/blog/bgp-router-id-structuring-in-ipv6-native-networks/).
+> Originally published on [Swer Networks](https://www.swernetworks.com/blog/bgp-router-id-structuring-in-ipv6-native-networks/).
+>
+>
+>
+>
+>
+>
 >
 > **Copyright:** © 2026 Swer Networks. All rights reserved.
 >
-> This article is republished here from Swer Networks. Media remains subject to separate attribution/right notices.
+>
+>
+>
+>
+>
+>
+> This article is republished here from Swer Networks. Media remains subject to separate attribution or rights notices.
 
 At [Swer Networks](https://www.swernetworks.com), we design and implement scalable, future-ready IPv6 architectures for our clients. This includes everything from tailoring [geographical addressing models](../2023-04-04-ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators/index.md) to the structuring of Border Gateway Protocol (BGP) Router IDs in modern networks. In this post, we focus specifically on the design and structuring of BGP Router IDs within IPv6-native environments.
 
@@ -98,9 +110,9 @@ A.B.C.D, where:
 
 - A → Represents a hierarchical network (device) function code (like a PE router, or P router, or BNG, etc.).
 - B → Represents a tenant region or is reserved for future use, with a default value of zero.
-- C–D → Represents a 16-bit instance ID, allowing up to 512 unique IDs per Function Code A.
+- C–D → Represents a 16-bit instance ID, allowing up to 65,536 unique IDs per Function Code A.
 
-This means, for example, if A=3 and B=0, then for function 3, C – D gives us 512 possible instances of the Router ID, meaning 65,536 possible BGP routers in an organisation matching the function code A=3.
+This means, for example, if A=3 and B=0, then for function 3, C – D gives us 65,536 possible instances of the Router ID, meaning 65,536 possible BGP routers in an organisation matching the function code A=3.
 
 To help visualise this, Table 1 is an example table of what this *could* look like in production.
 

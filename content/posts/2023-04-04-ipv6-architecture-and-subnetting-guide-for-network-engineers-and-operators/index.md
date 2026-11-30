@@ -2,7 +2,7 @@
 title: "IPv6 Architecture and Subnetting Guide for Network Engineers and Operators"
 slug: "ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators"
 date: "2023-04-04T04:30:00"
-last_modified: "2026-06-06T17:44:32"
+last_modified: "2026-11-25T00:19:23"
 canonical_url: "https://www.daryllswer.com/ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators/"
 wordpress_id: 1512
 featured_image: "assets/Scaffold_FT.png"
@@ -22,7 +22,7 @@ tags:
 
 > **For professional IPv6 consulting, [click here](https://www.swernetworks.com/).**
 
-**This article has been published on the [APNIC blog](https://blog.apnic.net/2023/04/04/ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators/) as well as discussed on a Packet Pushers [podcast](https://packetpushers.net/podcast/ipv6-buzz-129-ipv6-architecture-and-subnetting-with-daryll-swer/). It was also selected for APNIC’s 2023 “[Three of the best: IPv6](https://blog.apnic.net/2023/12/28/three-of-the-best-ipv6-7/)”, in addition this article has been offiically linked in APNIC’s [IPv6 BCP](https://www.apnic.net/community/ipv6/deploy-ipv6/#resources) under the “Deployment and Addressing Planning” section.**
+**This article has been published on the [APNIC blog](https://blog.apnic.net/2023/04/04/ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators/) as well as discussed on a Packet Pushers [podcast](https://packetpushers.net/podcast/ipv6-buzz-129-ipv6-architecture-and-subnetting-with-daryll-swer/). It was also selected for APNIC’s 2023 “[Three of the best: IPv6](https://blog.apnic.net/2023/12/28/three-of-the-best-ipv6-7/)”, in addition this article has been officially linked in APNIC’s [IPv6 BCP](https://www.apnic.net/community/ipv6/deploy-ipv6/#resources) under the “Deployment and Addressing Planning” section.**
 
 ### Changelog
 
@@ -38,7 +38,7 @@ tags:
   - OOB subnetting logic is unified across the board for consistency.
   - Updated PtP subnetting logic for both DC and ISP section for consistency.
   - Updated diagrams to reflect updated PtP links assignments.
-  - All updates were made based on my real-life continous improvement work results, in production.
+  - All updates were made based on my real-life continuous improvement work results, in production.
 - 23rd August 2024
 
 
@@ -48,6 +48,10 @@ tags:
 
 
   - Deleted previously missed, obsolete text on “/127” references, again.
+- 25th November 2026
+
+
+  - Fixed a typo for the OOB layer 3 distribution prefix. Was incorrectly “/52” instead of “/56”.
 
 As networks continue to expand, the need for effective management of the Internet Protocol version 6 (IPv6) is becoming increasingly important. This guide is designed for network engineers and operators who are already familiar with the fundamentals and concepts of IPv6 and are looking for a practical guide on implementing an IPv6 architecture and subnetting system. I take an in-depth look at the most efficient ways to ensure a sufficient and future-proofed IPv6 subnetting model on a per-site and per-network segment basis.
 
@@ -208,7 +212,7 @@ A /48 per function in each site is broken down in the following manner:
   - /52 for Loopback sub-function.
 
 
-    - The /52 is sliced into /56 per ‘row’ of devices type. For example, a /56 for OOB edge devices, another /52 for OOB layer 3 distribution, and so on, where each device type gets a /128 from the respective /64.
+    - The /52 is sliced into /56 per ‘row’ of devices type. For example, a /56 for OOB edge devices, another /56 for OOB layer 3 distribution, and so on, where each device type gets a /128 from the respective /64.
   - /52 for PtP sub-function.
 
 
@@ -307,7 +311,7 @@ A /48 per function in a given site is broken down in the following manner:
   - /52 for Loopback sub-function.
 
 
-    - The /52 is sliced into /56 per ‘row’ of devices type. For example, a /56 for OOB edge devices, another /52 for OOB layer 3 distribution, and so on, where each device type gets a /128 from the respective /64.
+    - The /52 is sliced into /56 per ‘row’ of devices type. For example, a /56 for OOB edge devices, another /56 for OOB layer 3 distribution, and so on, where each device type gets a /128 from the respective /64.
   - /52 for PtP sub-function.
 
 
@@ -370,7 +374,7 @@ _Figure-3 ISP Topology Example_
 
 We used static addressing for PtP links, Open Shortest Path First (OSPF) for learning loopback IPs of each device, a combination of eBGP and iBGP for routing everything else and avoiding fully-mesh iBGP, and BGP confederation or route reflectors based on RFC 7938. In simple terms, iBGP is used between loopbacks of adjacent/redundant neighbors forming a horizontal relationship, for example, a set of edge routers each connected to different transits or IXPs. Whereas, eBGP is used between vertical neighbors establishing an upstream/downstream relationship where each of them is in separate Autonomous Systems using a private ASN extended range.
 
-For OOB, we used SLAAC + EUI-64 to auto-generate addresses on network devices and hosts on the OOB VLAN that are easily mappable to their MAC addresses. This means our routers, switches, server nodes, Power Distribution Units (PDUs) (PDUs), and so on, all received a /128 Global Unicast Address (GUA) via SLAAC through the rack-specific OOB switch, which then obtains connectivity from the OOB distribution switch in the OOB rack. For production or main VLANs (customer VMs or machines), you should avoid EUI-64.
+For OOB, we used SLAAC + EUI-64 to auto-generate addresses on network devices and hosts on the OOB VLAN that are easily mappable to their MAC addresses. This means our routers, switches, server nodes, Power Distribution Units (PDUs), and so on, all received a /128 Global Unicast Address (GUA) via SLAAC through the rack-specific OOB switch, which then obtains connectivity from the OOB distribution switch in the OOB rack. For production or main VLANs (customer VMs or machines), you should avoid EUI-64.
 
 Although I have not deployed this configuration using DHCPv6 address assignment and prefix delegation in a DC/enterprise, it is a perfectly valid solution if you prefer stateful control over how hosts obtain their addresses and also for Authentication, Authorization, and Accounting (AAA) purposes.
 
@@ -473,5 +477,4 @@ Ideally, NAT66/NPTv6 should be avoided to the maximum possible extent as both de
 I also hope that the Payment Card Industry Data Security Standard (PCI DSS) learns that NAT(66) is not a security tool and there is no need for NAT in IPv6 to begin with, sooner than later, before their [current requirements](https://twitter.com/stubarea51/status/1511083163921092609) create a technical debt that becomes far too difficult to remove in the future.
 
 I want this article to drop a ground-shaking delivery to the networking industry for a best-practices-compliant-IPv6 roll-out! Let’s see more routed /48s!
-
 > **Copyright:** © 2026 Daryll Swer. All rights reserved.

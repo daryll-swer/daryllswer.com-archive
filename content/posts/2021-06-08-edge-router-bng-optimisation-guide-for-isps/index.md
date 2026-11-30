@@ -2,7 +2,7 @@
 title: "Edge Router & BNG Optimisation Guide for ISPs"
 slug: "edge-router-bng-optimisation-guide-for-isps"
 date: "2021-06-08T20:32:48"
-last_modified: "2026-05-30T00:09:08"
+last_modified: "2026-11-25T00:07:23"
 canonical_url: "https://www.daryllswer.com/edge-router-bng-optimisation-guide-for-isps/"
 wordpress_id: 269
 featured_image: "assets/834B1158-30C5-42F5-A513-FDA123138559.jpg"
@@ -56,6 +56,8 @@ This guide is also available on the [APNIC Blog](https://blog.apnic.net/2021/06/
 ## Basic Router Terminology and overview
 
 - An **edge**or **border**router is an inter-AS router that is used for connecting different networks, such as transit, IXP, or PNIs.
+
+
 
 
 
@@ -694,7 +696,7 @@ _Figure-5 (Bufferbloat test on a wireless network designed and implemented by da
   - Simply set MTU and MRU to 1500 **inside PPPoE Server** on the BNG
 
 
-    - However, if you are interested in the whole jumbo frames to your peers/PNI/IXP etc – You can configure MTU/MRU to fixed **9000 bytes**, the reason for 9000 nytes for inter-AS traffic is explained [here](https://www.ietf.org/proceedings/82/slides/grow-2.pdf)
+    - However, if you are interested in the whole jumbo frames to your peers/PNI/IXP etc – You can configure MTU/MRU to fixed **9000 bytes**, the reason for 9000 bytes for inter-AS traffic is explained [here](https://www.ietf.org/proceedings/82/slides/grow-2.pdf)
 
 
       - In order for this to work correctly you need to strictly follow the MTU section
@@ -1045,7 +1047,7 @@ add action=drop chain=prerouting comment="defconf: drop bad UDP" port=0 protocol
 add action=jump chain=prerouting comment="defconf: jump to TCP chain" jump-target=bad_tcp protocol=tcp
 add action=jump chain=prerouting comment="defconf: jump to ICMP chain" jump-target=icmp protocol=icmp
 
-#Rule for reducing connection tracking impact for public IPv4 customers, we no longer exlucde RFC6890 bound packets as the route to blackhole rules takes care of that#
+#Rule for reducing connection tracking impact for public IPv4 customers, we no longer exclude RFC6890 bound packets as the route to blackhole rules takes care of that#
 add action=notrack chain=prerouting comment="Reduce load on conn_track" in-interface-list=LAN src-address-list=public_subnets
 
 add action=accept chain=prerouting comment="defconf: accept everything else from LAN" in-interface-list=LAN
@@ -1181,7 +1183,7 @@ add action=drop chain=prerouting comment="Drop packets with extension header typ
 
 add action=accept chain=prerouting comment="defconf: RFC4291, section 2.7.1" dst-address=ff02::1:ff00:0/104 icmp-options=135:0-255 protocol=icmpv6 src-address=::/128
 
-#Migrated this rule from the foward chain to make it more CPU efficient#
+#Migrated this rule from the forward chain to make it more CPU efficient#
 add action=drop chain=prerouting comment="defconf: rfc4890 drop hop-limit=1" hop-limit=equal:1 in-interface-list=!LAN protocol=icmpv6
 
 add action=drop chain=prerouting comment="drop port 25 to prevent spam" port=25 protocol=tcp
@@ -1551,5 +1553,4 @@ These are some strange behaviours that I could not explain. If you have further 
     - But for whatever reason, when using src NAT as the action for a public prefix, it keeps on changing the “NATted” public IP and hence the source IP on the WAN for the customers. This results in traffic breaking or triggering DDoS protection on sites like Cloudflare protected ones
     - And for whatever reason, even though Netmap is meant for 1:1, it works for 1:Many bindings and it does not result in the constant changing of source IP for the customers
   - I have not found any technical information on why these behaviours occur or why netmap even works in the first place for 1:Many bindings
-
 > **Copyright:** © 2026 Daryll Swer. All rights reserved.

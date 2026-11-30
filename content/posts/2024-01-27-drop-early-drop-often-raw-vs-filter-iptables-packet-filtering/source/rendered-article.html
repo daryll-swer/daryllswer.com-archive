@@ -1,4 +1,4 @@
-<h4 class="wp-block-heading" id="h-in-this-article-the-context-and-writing-structure-will-be-a-bit-different-the-original-content-was-written-by-a-friend-of-mine-who-would-like-to-remain-anonymous-he-originally-wanted-to-keep-this-information-to-just-the-two-of-us-but-i-felt-that-this-would-benefit-the-networking-community-i-would-also-emphasise-this-article-s-intention-is-to-shed-some-awareness-into-iptables-raw-vs-filter-table-performance-and-potentially-help-you-make-a-more-efficient-decision-it-is-definitely-not-one-of-my-comprehensive-guides">In this article, the context and writing structure will be a bit different. The original content was written by a friend of mine who would like to remain anonymous. He originally wanted to keep this information to just the two of us, but I felt that this would benefit the networking community. I would also emphasise this article’s intention is to shed some awareness into iptables raw vs filter table performance and potentially help you make a more efficient decision. It is definitely not one of my comprehensive guides.</h4>
+<h4 id="h-in-this-article-the-context-and-writing-structure-will-be-a-bit-different-the-original-content-was-written-by-a-friend-of-mine-who-would-like-to-remain-anonymous-he-originally-wanted-to-keep-this-information-to-just-the-two-of-us-but-i-felt-that-this-would-benefit-the-networking-community-i-would-also-emphasise-this-article-s-intention-is-to-shed-some-awareness-into-iptables-raw-vs-filter-table-performance-and-potentially-help-you-make-a-more-efficient-decision-it-is-definitely-not-one-of-my-comprehensive-guides" class="wp-block-heading">In this article, the context and writing structure will be a bit different. The original content was written by a friend of mine who would like to remain anonymous. He originally wanted to keep this information to just the two of us, but I felt that this would benefit the networking community. I would also emphasise this article’s intention is to shed some awareness into iptables raw vs filter table performance and potentially help you make a more efficient decision. It is definitely not one of my comprehensive guides.</h4>
 
 
 
@@ -18,7 +18,7 @@
 
 
 
-<h2 class="wp-block-heading" id="h-the-hypothesis">The Hypothesis</h2>
+<h2 id="h-the-hypothesis" class="wp-block-heading">The Hypothesis</h2>
 
 
 
@@ -60,7 +60,7 @@
 
 
 
-<h2 class="wp-block-heading" id="h-test-environment">Test Environment</h2>
+<h2 id="h-test-environment" class="wp-block-heading">Test Environment</h2>
 
 
 
@@ -95,7 +95,7 @@ root@iptrules:~# ip neigh show dev enp8s0 | head -4
 
 
 
-<h3 class="wp-block-heading" id="h-test-1-raw-vs-filter-table-with-packets-sent-only-to-the-router-s-local-ip-addresses">Test 1: Raw vs Filter table, with packets sent only to the router’s local IP addresses</h3>
+<h3 id="h-test-1-raw-vs-filter-table-with-packets-sent-only-to-the-router-s-local-ip-addresses" class="wp-block-heading">Test 1: Raw vs Filter table, with packets sent only to the router’s local IP addresses</h3>
 
 
 
@@ -127,7 +127,7 @@ num   pkts bytes target     prot opt in     out     source               destina
 
 
 
-<p class="wp-block-paragraph">The iptables filter table test variant were configured as follows, this shows the state after the test including packet counters, the counters look similar in terms of total packets and drops:</p>
+<p class="wp-block-paragraph">The iptables filter table test variant was configured as follows, this shows the state after the test including packet counters, the counters look similar in terms of total packets and drops:</p>
 
 
 
@@ -167,7 +167,7 @@ num   pkts bytes target     prot opt in     out     source               destina
 
 
 
-<h3 class="wp-block-heading" id="h-test-2-raw-vs-filter-table-with-most-packets-forwarded-to-the-destination">Test 2: Raw vs Filter table, with most packets forwarded to the destination</h3>
+<h3 id="h-test-2-raw-vs-filter-table-with-most-packets-forwarded-to-the-destination" class="wp-block-heading">Test 2: Raw vs Filter table, with most packets forwarded to the destination</h3>
 
 
 
@@ -231,11 +231,11 @@ num   pkts bytes target     prot opt in     out     source               destina
 
 
 
-<h2 class="wp-block-heading" id="h-conclusion">Conclusion</h2>
+<h2 id="h-conclusion" class="wp-block-heading">Conclusion</h2>
 
 
 
-<p class="wp-block-paragraph">We think it is safe to say that the traffic mixture ratio is definitely a factor on deciding where it is best to deploy filtering rules for a given situation, which was my friend’s original contention. This test does not conform to a strict a controlled environment, but it is sufficient to derive an approximated conclusion.</p>
+<p class="wp-block-paragraph">We think it is safe to say that the traffic mixture ratio is definitely a factor on deciding where it is best to deploy filtering rules for a given situation, which was my friend’s original contention. This test does not conform to a strictly controlled environment, but it is sufficient to derive an approximated conclusion.</p>
 
 
 
