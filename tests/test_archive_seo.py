@@ -1,6 +1,8 @@
 import datetime as dt
 import importlib.util
 import json
+import runpy
+import shutil
 import sys
 import tempfile
 import types
@@ -9,6 +11,8 @@ import urllib.error
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest import mock
+
+from lxml import html
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -256,6 +260,135 @@ class ArchiveSeoTests(unittest.TestCase):
             finally:
                 RENDER.OUT = old_out
         self.assertFalse((ROOT / "docs" / "feed.xml").exists())
+
+    def test_rendered_seo_across_source_freeze_states(self):
+        base = "https://daryll-swer.github.io/daryllswer.com-archive/"
+        sheet = "sheets/as141253-ipv6-architecture-example/"
+        posts = json.loads((ROOT / "archive-manifest.json").read_bytes())["posts"]
+        registry = json.loads((ROOT / "content/rights-registry.json").read_bytes())
+        external = {int(post_id): rights for post_id, rights in registry.items() if rights.get("external_fallback")}
+        self.assertTrue(external.keys() <= {post["id"] for post in posts})
+
+        snapshots = {
+            sheet + path.relative_to(ROOT / "data" / sheet).as_posix()
+            for path in (ROOT / "data" / sheet / "html").rglob("*.html")
+        }
+        self.assertTrue(snapshots)
+        posts_by_route = {f"posts/{post['slug']}/": post for post in posts}
+        post_routes = {post["id"]: route for route, post in posts_by_route.items()}
+        visual = sheet + "visual.html"
+        pages = {route: route + "index.html" for route in ["", sheet, *posts_by_route]}
+        pages.update({route: route for route in [visual, *sorted(snapshots)]})
+        normal_heads = {}
+
+        def assert_repost_provenance(document, rights):
+            original = rights["original_article_url"]
+            notices = document.xpath(".//blockquote[.//a[@href=$original]]", original=original)
+            self.assertEqual(len(notices), 1)
+            self.assertIn(rights["publisher"], notices[0].xpath(".//a[@href=$original]/text()", original=original))
+            self.assertIn(f"{rights['rights_holder']}. All rights reserved.", notices[0].text_content())
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("assets", "content", "data"):
+                shutil.copytree(ROOT / name, root / name)
+            shutil.copyfile(ROOT / "archive-manifest.json", root / "archive-manifest.json")
+            # The renderer derives its output and mutable sheet paths from its own location.
+            renderer = root / "scripts/render-site.py"
+            renderer.parent.mkdir()
+            shutil.copyfile(SCRIPTS / renderer.name, renderer)
+            output = root / "docs"
+
+            for state, ds_frozen, sn_frozen in (
+                ("source_primary", False, False),
+                ("ds_frozen_only", True, False),
+                ("both_frozen", True, True),
+            ):
+                with self.subTest(state=state):
+                    status = {
+                        "state": "frozen_archive" if ds_frozen else "healthy",
+                        "frozen": ds_frozen,
+                        "seo_state": "archive_discovery" if ds_frozen else "source_primary",
+                        "seo_activated_at": "2026-12-01T00:00:00Z" if ds_frozen else None,
+                        "external_sources": {
+                            str(post_id): {
+                                "state": "frozen_source" if sn_frozen else "healthy",
+                                "frozen": sn_frozen,
+                                "promotion_blocked": False,
+                            }
+                            for post_id in external
+                        },
+                    }
+                    (root / "archive-status.json").write_text(json.dumps(status), encoding="utf-8")
+                    no_network = AssertionError("renderer attempted a network request")
+                    with (
+                        mock.patch("socket.getaddrinfo", side_effect=no_network),
+                        mock.patch("socket.socket.connect", side_effect=no_network),
+                    ):
+                        self.assertEqual(runpy.run_path(str(renderer))["main"](), 0)
+
+                    eligible_posts = [post for post in posts if ds_frozen and (sn_frozen or post["id"] not in external)]
+                    eligible_routes = {""}
+                    if ds_frozen:
+                        eligible_routes.update({sheet, visual})
+                        eligible_routes.update(post_routes[post["id"]] for post in eligible_posts)
+
+                    html_xml_files = {
+                        path.relative_to(output).as_posix()
+                        for path in output.rglob("*") if path.suffix in {".html", ".xml"} and path.is_file()
+                    }
+                    expected_files = set(pages.values()) | {"sitemap.xml"}
+                    if ds_frozen:
+                        expected_files.add("feed.xml")
+                    self.assertEqual(html_xml_files, expected_files)
+
+                    for route, path in pages.items():
+                        with self.subTest(route=route or "/"):
+                            document = html.parse(str(output / path), html.HTMLParser(encoding="utf-8"))
+                            head = document.find("head")
+                            metadata = {
+                                "title": head.xpath("title/text()"),
+                                "description": head.xpath("meta[@name='description']/@content"),
+                                "canonical": head.xpath("link[@rel='canonical']/@href"),
+                                "open_graph": [
+                                    (tag.get("property"), tag.get("content"))
+                                    for tag in head.xpath("meta[starts-with(@property, 'og:')]")
+                                ],
+                            }
+                            if not ds_frozen:
+                                normal_heads[route] = metadata
+                            else:
+                                self.assertEqual(metadata, normal_heads[route])
+                            self.assertEqual(metadata["canonical"], [base + route])
+                            self.assertEqual(head.xpath("meta[@property='og:url']/@content"), [base + route])
+                            robots = [] if route in eligible_routes else ["noindex,nofollow" if route in snapshots else "noindex,follow"]
+                            self.assertEqual(head.xpath("meta[@name='robots']/@content"), robots)
+                            self.assertEqual(
+                                head.xpath("link[@rel='alternate' and @type='application/rss+xml']/@href"),
+                                ["feed.xml"] if ds_frozen and not route else [],
+                            )
+                            post = posts_by_route.get(route)
+                            if post and post["id"] in external:
+                                assert_repost_provenance(document.getroot(), external[post["id"]])
+
+                    sitemap = ET.parse(output / "sitemap.xml")
+                    namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+                    self.assertCountEqual(
+                        [url.findtext("sm:loc", namespaces=namespace) for url in sitemap.findall("sm:url", namespace)],
+                        [base + route for route in eligible_routes],
+                    )
+                    if ds_frozen:
+                        items = ET.parse(output / "feed.xml").findall("channel/item")
+                        recent = sorted(eligible_posts, key=lambda post: (post["published"], post["id"]), reverse=True)[:10]
+                        self.assertEqual(
+                            [(item.findtext("guid"), item.findtext("link")) for item in items],
+                            [(f"urn:daryllswer-com-archive:wordpress-post:{post['id']}", base + post_routes[post["id"]]) for post in recent],
+                        )
+                        for item, post in zip(items, recent, strict=True):
+                            self.assertEqual(item.find("guid").get("isPermaLink"), "false")
+                            if post["id"] in external:
+                                body = item.findtext("{http://purl.org/rss/1.0/modules/content/}encoded")
+                                assert_repost_provenance(html.fragment_fromstring(body, create_parent="div"), external[post["id"]])
 
     def test_canonical_drift_report_uses_only_the_supported_recovery_path(self):
         report = DRIFT.render_report(DRIFT.default_status("2026-01-01T00:00:00Z"), None, "test")

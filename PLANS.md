@@ -2,19 +2,16 @@
 
 ## Current Objective
 
-Public mirror efficiency and maintainability. Baseline: `379a384`.
-The human-first README and chat-independent handoff are already published;
-see the implementation ledger for their evidence.
+Document the approved three-state SEO fallback and verify the rendered
+metadata, sitemap and RSS in an isolated regression test. Baseline: `c418c81`.
 
 ## Work and Completion Gates
 
-1. Complete locally: digest-only media audit results and benchmark, preserving full
-   downloads, image validation, safety limits and independent staging checks.
-2. Complete locally: shared CI/Pages verification and replacement of the deploy-only checkout
-   with a fail-closed current-main API check.
-3. Release: verify exact-revision CI/Pages and compare the next normal scheduled
-   reconciliation without an extra dispatch. See the ledger for the local
-   checks and the baseline run to compare against.
+1. Complete: record what changes for each reader route in the recovery guide.
+2. Complete: verify all three fixture states offline and compare normal-state
+   output byte-for-byte against the baseline.
+3. Publish the documentation and regression test only, then verify CI and
+   Pages for the exact commit. No production SEO changes or forced fallback.
 
 ## Owner Follow-ups
 
@@ -37,11 +34,11 @@ are evidence, not permission for a new consequential action.
 
 Read [AGENTS.md](AGENTS.md), then this plan and
 [the current ledger](IMPLEMENTATION_STATUS.md). Inspect current Git and remote
-state before continuing. Check release evidence against the published SHA.
-If CI and Pages passed, use the next normal scheduled canonical run on that
-revision or a descendant to compare media checks and reconciliation timings.
-Do not depend on a prior chat, worker session or local temp path. The account
-follow-ups above are separate.
+state before continuing. Verify release evidence against the exact commit;
+there is no live fallback to trigger. For the separate efficiency comparison,
+use the next normal scheduled canonical run on `c418c81` or a descendant and
+compare media checks and reconciliation timings using the ledger baseline.
+Do not dispatch an extra run or rely on a prior chat, worker or local temp path.
 
 ## References
 
