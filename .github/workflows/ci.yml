@@ -26,18 +26,9 @@ jobs:
           cache-dependency-path: requirements-lock.txt
       - name: Install hash-locked dependencies
         run: python -m pip install --require-hashes -r requirements-lock.txt
-      - name: Check direct requirement and lock consistency
-        run: python scripts/check-requirement-lock.py
-      - name: Compile Python
-        run: python -m py_compile scripts/*.py tests/*.py
-      - name: Unit tests
-        run: python -m unittest discover -s tests -v
-      - name: Offline mirror validation
-        run: python scripts/validate-mirror.py --offline --no-report
-      - name: Public safety scan
-        run: python scripts/scan-public-safety.py --no-report
+      - name: Verify lock, compilation and regressions
+        run: make verify-regressions PYTHON=python
+      - name: Verify offline mirror and public safety
+        run: make verify-offline PYTHON=python
       - name: Deterministic isolated render
-        run: |
-          make render-site PYTHON=python
-          git diff --exit-code -- docs data
-          test -z "$(git ls-files --others --exclude-standard docs data)"
+        run: make verify-generated PYTHON=python

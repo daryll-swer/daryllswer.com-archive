@@ -270,9 +270,12 @@ flowchart LR
 - Push/PR CI has read-only repository permissions and runs regression tests,
   compilation, declared-dialect JSON Schema validation, offline integrity,
   safety scanning and deterministic generation in an isolated checkout.
+  CI and the Pages build share repository verification targets, but run them
+  independently against their own exact revisions.
 - Repository-write, Pages build and deployment permissions are separated.
   Maintainer pushes and reconciled bot revisions use the same validated Pages
-  path. Deployment checks the current main revision and is serialised; a stale
+  path. The deployment-only job checks the current main revision through the
+  GitHub API without checking out the repository. It is serialised; a stale
   build must not replace a newer revision. Successful deployment evidence is
   independent of reconciliation success, so a failed publication can retry
   even when a later monitor run changes no content.
@@ -358,6 +361,9 @@ Networks repost while its registered original remains active.
   match the synchroniser to avoid format-negotiation-induced false drift.
   Redirects stay on the approved host; invalid/unsafe images, restrictions
   and incomplete downloads fail closed without advancing source freeze.
+  Full validation and hashing run inside the bounded request worker; only a
+  digest and byte count cross the process boundary after success. Local audit
+  hashes are streamed and reused within the audit, not across runs.
 - Version-3 action plans carry asset paths and old/new hashes. Media-only
   changes join the atomic staging batch; identity/content and downloaded
   hashes must still match before replacement. Media drift cannot authorise

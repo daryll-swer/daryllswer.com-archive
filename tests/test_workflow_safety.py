@@ -1,8 +1,11 @@
 import importlib.util
 import json
+import os
+import re
 import subprocess
 import sys
 import tempfile
+import textwrap
 from unittest.mock import patch
 import unittest
 from pathlib import Path
@@ -20,6 +23,8 @@ def load(name, path):
 
 CHECKER = load("workflow_change_checker", ROOT / "scripts/check-workflow-changes.py")
 DETECTOR = load("workflow_safety_detector", ROOT / "scripts/check-canonical-drift.py")
+VALIDATOR = load("workflow_safety_validator", ROOT / "scripts/validate-mirror.py")
+PAGES_PATH = ROOT / ".github/workflows/deploy-pages.yml"
 
 
 class WorkflowSafetyTests(unittest.TestCase):
@@ -146,7 +151,9 @@ class WorkflowSafetyTests(unittest.TestCase):
         self.assertIn("workflow_run.conclusion == 'success'", pages)
         self.assertIn("workflow_run.head_branch == 'main'", pages)
         self.assertIn("workflow_run.head_repository.full_name == github.repository", pages)
-        self.assertEqual(pages.count("ref: ${{ github.sha }}"), 2)
+        self.assertEqual(pages.count("ref: ${{ github.sha }}"), 1)
+        self.assertNotIn("actions/checkout@", pages.partition("\n  deploy:\n")[2])
+        self.assertIn("REVISION: ${{ github.sha }}", pages.partition("\n  deploy:\n")[2])
         self.assertNotIn("workflow_call:", pages)
         self.assertNotIn("inputs.revision", pages)
         self.assertNotIn("uses: ./.github/workflows/deploy-pages.yml", canonical)
@@ -187,6 +194,126 @@ class WorkflowSafetyTests(unittest.TestCase):
         self.assertTrue(all("--paginate" not in call for call in calls))
         self.assertIn("per_page=100", calls[0][-1])
         self.assertIn("per_page=1", calls[1][-1])
+
+
+class PagesVerificationTests(unittest.TestCase):
+    revision = "a" * 40
+    repository = "example/archive"
+    main_ref = {"ref": "refs/heads/main", "object": {"type": "commit", "sha": revision}}
+    guard_name = "      - name: Recheck current main immediately before deployment\n"
+    pages = PAGES_PATH.read_text(encoding="utf-8")
+
+    def run_inline_guard(self, response: bytes | Exception, *, revision: str | None = None):
+        step = self.pages.split(self.guard_name, 1)[1]
+        python = re.search(r"(?ms)^        run: \|\n(.*?)(?=^      - |\Z)", step)[1]
+        code = compile(textwrap.dedent(python), str(PAGES_PATH), "exec")
+        with (
+            patch.dict(os.environ, {"REVISION": self.revision if revision is None else revision,
+                                    "GITHUB_REPOSITORY": self.repository}),
+            patch.object(subprocess, "check_output",
+                         return_value=response if isinstance(response, bytes) else None,
+                         side_effect=response if isinstance(response, Exception) else None) as api,
+        ):
+            exec(code, {})
+        return api
+
+    def test_guard_accepts_only_matching_main_commit_from_repository_ref_endpoint(self):
+        api = self.run_inline_guard(json.dumps(self.main_ref).encode())
+        api.assert_called_once_with(["gh", "api", f"repos/{self.repository}/git/ref/heads/main"], timeout=30)
+
+    def test_guard_rejects_wrong_ref_commit_sha_and_shape(self):
+        for response in (
+            {**self.main_ref, "ref": "refs/heads/main-old"},
+            {**self.main_ref, "object": {**self.main_ref["object"], "sha": "b" * 40}},
+            {**self.main_ref, "object": {**self.main_ref["object"], "type": "tag"}},
+            {**self.main_ref, "object": {}},
+            {**self.main_ref, "object": self.revision},
+            {"object": self.main_ref["object"]},
+            [self.main_ref],
+            None,
+        ):
+            with self.subTest(response=response), self.assertRaises(SystemExit):
+                self.run_inline_guard(json.dumps(response).encode())
+
+    def test_guard_rejects_missing_or_malformed_data_and_api_failures(self):
+        for response, error in (
+            (b"", json.JSONDecodeError),
+            (b'{"ref":', json.JSONDecodeError),
+            (b'{"ref":"head","ref":"refs/heads/main"}', ValueError),
+            (subprocess.CalledProcessError(1, "gh", output=json.dumps(self.main_ref).encode()),
+             subprocess.CalledProcessError),
+            (subprocess.TimeoutExpired("gh", 30), subprocess.TimeoutExpired),
+        ):
+            with self.subTest(response=response), self.assertRaises(error):
+                self.run_inline_guard(response)
+        with self.assertRaisesRegex(SystemExit, "full event commit SHA"):
+            self.run_inline_guard(json.dumps(self.main_ref).encode(), revision=self.revision[:7])
+
+    def test_validator_rejects_checkout_guard_override_and_suppressed_failure(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            path = root / ".github/workflows/deploy-pages.yml"
+            path.parent.mkdir(parents=True)
+
+            def validate(workflow):
+                path.write_text(workflow, encoding="utf-8")
+                errors = []
+                with patch.object(VALIDATOR, "ROOT", root):
+                    VALIDATOR.validate_pages_deployment_workflow(errors)
+                return errors
+
+            self.assertEqual(validate(self.pages), [])
+            for workflow, message in (
+                (self.pages.replace(self.guard_name, "      - uses: actions/checkout@v7\n" + self.guard_name),
+                 "must not check out"),
+                (self.pages.replace("REVISION: ${{ github.sha }}", "REVISION: ${{ github.event.workflow_run.head_sha }}"),
+                 "guard missing REVISION"),
+                (self.pages.replace(self.guard_name, self.guard_name + "        continue-on-error: true\n"),
+                 "must run and fail closed"),
+            ):
+                with self.subTest(message=message):
+                    self.assertTrue(any(message in error for error in validate(workflow)))
+
+    def test_workflows_share_all_verification_and_pages_retains_whole_tree_diff(self):
+        ci = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        for target in ("verify-regressions", "verify-offline", "verify-generated"):
+            self.assertIn(f"make {target} PYTHON=python", ci)
+            self.assertIn(f"make {target} PYTHON=python", self.pages)
+        self.assertRegex(self.pages, r"make verify-offline PYTHON=python\n          git diff --exit-code HEAD\n")
+
+    def test_shared_generated_check_rejects_tracked_and_untracked_output(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "Makefile").write_bytes((ROOT / "Makefile").read_bytes())
+            (root / ".gitignore").write_text("docs/VALIDATION.local.md\n", encoding="utf-8")
+            for directory in ("docs", "data"):
+                (root / directory).mkdir()
+            output = root / "docs/index.html"
+            output.write_text("tracked", encoding="utf-8")
+
+            def git(*args):
+                subprocess.run(["git", *args], cwd=root, check=True)
+
+            def verify():
+                return subprocess.run(["make", "verify-generated", "PYTHON=true"], cwd=root,
+                                      capture_output=True, text=True)
+
+            git("init", "-q")
+            git("add", ".")
+            git("-c", "user.email=test@example.com", "-c", "user.name=Test", "commit", "-qm", "base")
+            self.assertEqual(verify().returncode, 0)
+            for path in ("docs/VALIDATION.local.md", "data/new file.json"):
+                with self.subTest(path=path):
+                    extra = root / path
+                    extra.write_text("untracked", encoding="utf-8")
+                    result = verify()
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(path, result.stderr)
+                    extra.unlink()
+            output.write_text("changed", encoding="utf-8")
+            self.assertNotEqual(verify().returncode, 0)
+            git("add", "docs/index.html")
+            self.assertNotEqual(verify().returncode, 0)
 
 
 if __name__ == "__main__":
