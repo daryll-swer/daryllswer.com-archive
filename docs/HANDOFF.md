@@ -114,9 +114,14 @@ commit/push and current authorisation. Never commit private runtime evidence.
 The authoritative jobs are `ci.yml` and `deploy-pages.yml`.
 
 Record the full published commit and find CI/Pages runs whose `headSha` equals
-it. Require successful CI and Pages build/deploy jobs, then inspect the live
-routes. If Pages skips because the revision is already deployed, locate the
-existing successful deployment; a skipped job is not new deployment evidence.
+it. Require successful CI, Pages build/deploy jobs and the actual
+`deploy-pages` action, then inspect the live routes. If Pages skips because
+the revision is already deployed, locate the existing successful deployment;
+a skipped job or deployment step is not new deployment evidence. A
+superseded run's summary says "not deployed" even if the workflow is green.
+Do not retry that historical revision; inspect current main and its deployment
+instead. Ref/API errors and unexpected history are failures, not superseded
+skips.
 
 ```sh
 gh api 'repos/daryll-swer/daryllswer.com-archive/deployments?environment=github-pages&per_page=10' \

@@ -197,6 +197,26 @@ class BackupPreservationTests(unittest.TestCase):
         with self.assertRaisesRegex(BACKUP.BackupError, "not the current public main"):
             BACKUP.verify_public_source("owner/archive", self.source_sha, moved_main)
 
+    def test_late_stale_skip_is_not_backup_evidence_even_with_successful_jobs(self) -> None:
+        # The late guard can exit successfully without the deploy action running.
+        # Model both successful jobs and even successful stale environment evidence.
+        stale = self.source_sha
+        self.advance_source()
+        for candidate, message in (
+            (stale, "not the current public main"),
+            (self.source_sha, "latest github-pages deployment is not for the selected main SHA"),
+        ):
+            def late_skip_evidence(url):
+                response = self.fake_fetch(url)
+                if "/actions/workflows/" in url:
+                    response["workflow_runs"][0]["head_sha"] = candidate
+                if "/deployments?" in url:
+                    response[0]["sha"] = stale
+                return response
+
+            with self.subTest(candidate=candidate), self.assertRaisesRegex(BACKUP.BackupError, message):
+                BACKUP.verify_public_source("owner/archive", candidate, late_skip_evidence)
+
     def test_create_and_same_source_noop_verified_record_and_inert_workflows(self) -> None:
         bag = self.make_bag(self.base / "bag")
         self.assertTrue(self.publish(bag))

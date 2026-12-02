@@ -274,9 +274,12 @@ flowchart LR
   independently against their own exact revisions.
 - Repository-write, Pages build and deployment permissions are separated.
   Maintainer pushes and reconciled bot revisions use the same validated Pages
-  path. The deployment-only job checks the current main revision through the
-  GitHub API without checking out the repository. It is serialised; a stale
-  build must not replace a newer revision. Successful deployment evidence is
+  path. The serialised workflow checks current main before checkout, before
+  artefact upload and immediately before deployment. The deploy job does not
+  check out the repository. Only a confirmed fast-forward of main is a
+  non-failing skip; missing or invalid evidence and unexpected history fail
+  closed. An overall successful run with skipped deployment is not evidence
+  that the revision went live. Successful deployment evidence is
   independent of reconciliation success, so a failed publication can retry
   even when a later monitor run changes no content.
   A successful canonical workflow triggers a fresh deployment workflow via

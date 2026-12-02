@@ -26,50 +26,143 @@ jobs:
       (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
     outputs:
       needed: ${{ steps.gate.outputs.needed }}
+      current: ${{ steps.post_build.outputs.current }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
       deployments: read
     steps:
+      - id: initial
+        name: Check current main before checkout
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ github.sha }}
+        run: &classify_revision |
+          import json
+          import os
+          import re
+          import subprocess
+
+          def unique_object(pairs):
+              result = dict(pairs)
+              if len(result) != len(pairs):
+                  raise ValueError("GitHub response contains duplicate keys")
+              return result
+
+          def reject_constant(_value):
+              raise ValueError("GitHub response contains a non-JSON constant")
+
+          def gh_object(endpoint, label):
+              try:
+                  result = json.loads(
+                      subprocess.check_output(["gh", "api", endpoint], timeout=30, stderr=subprocess.DEVNULL),
+                      object_pairs_hook=unique_object,
+                      parse_constant=reject_constant,
+                  )
+              except subprocess.TimeoutExpired:
+                  raise SystemExit(f"GitHub {label} request timed out") from None
+              except subprocess.CalledProcessError as error:
+                  raise SystemExit(f"GitHub {label} request failed (gh exit status {error.returncode})") from None
+              except OSError:
+                  raise SystemExit(f"Could not run gh for GitHub {label}") from None
+              except (ValueError, RecursionError):
+                  raise SystemExit(f"GitHub {label} response is malformed") from None
+              if not isinstance(result, dict):
+                  raise SystemExit(f"GitHub {label} response is not an object")
+              return result
+
+          sha = re.compile(r"[0-9a-f]{40}")
+          revision = os.environ["REVISION"]
+          if not sha.fullmatch(revision):
+              raise SystemExit("Expected a full event commit SHA")
+          repository = os.environ["GITHUB_REPOSITORY"]
+          if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository) or any(
+              part in {".", ".."} for part in repository.split("/")
+          ):
+              raise SystemExit("Expected a GitHub owner/repository")
+          repo = f"repos/{repository}"
+          ref = gh_object(f"{repo}/git/ref/heads/main", "main ref")
+          commit = ref.get("object")
+          if ref.get("ref") != "refs/heads/main" or not isinstance(commit, dict) or commit.get("type") != "commit":
+              raise SystemExit("GitHub did not return the exact main commit ref")
+          observed = commit.get("sha")
+          if not isinstance(observed, str) or not sha.fullmatch(observed):
+              raise SystemExit("GitHub main ref did not contain a full commit SHA")
+
+          current = observed == revision
+          if not current:
+              # A mismatch is skippable only when GitHub proves this run is an ancestor of observed main.
+              comparison = gh_object(f"{repo}/compare/{revision}...{observed}?per_page=1", "commit comparison")
+              ahead = comparison.get("ahead_by")
+              behind = comparison.get("behind_by")
+              if not (
+                  comparison.get("status") == "ahead"
+                  and type(ahead) is int and ahead > 0
+                  and type(behind) is int and behind == 0
+                  and all(
+                      isinstance(comparison.get(key), dict) and comparison[key].get("sha") == revision
+                      for key in ("base_commit", "merge_base_commit")
+                  )
+              ):
+                  raise SystemExit(f"Main {observed} is not a confirmed fast-forward of event {revision}")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write(
+                      "Skipped: superseded by a newer main revision. "
+                      f"Event `{revision}` not deployed; observed main `{observed}` (confirmed fast-forward).\n"
+                  )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"current={'true' if current else 'false'}\n")
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: success() && steps.initial.outputs.current == 'true'
         with:
           ref: ${{ github.sha }}
       - id: gate
         name: Check successful deployment evidence for exact revision
+        if: success() && steps.initial.outputs.current == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           REVISION="${{ github.sha }}"
-          remote="$(git ls-remote origin refs/heads/main | cut -f1)"
-          test -n "$remote" && test "$remote" = "$REVISION"
           python scripts/pages-deployment-gate.py --revision "$REVISION" --repository "${{ github.repository }}" >> "$GITHUB_OUTPUT"
       - name: Set up Python
-        if: steps.gate.outputs.needed == 'true'
+        if: success() && steps.gate.outputs.needed == 'true'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements-lock.txt
       - name: Install hash-locked dependencies
-        if: steps.gate.outputs.needed == 'true'
+        if: success() && steps.gate.outputs.needed == 'true'
         run: python -m pip install --require-hashes -r requirements-lock.txt
       - name: Verify lock, compilation and regressions
-        if: steps.gate.outputs.needed == 'true'
+        if: success() && steps.gate.outputs.needed == 'true'
         run: make verify-regressions PYTHON=python
       - name: Prepare and validate exact revision
-        if: steps.gate.outputs.needed == 'true'
+        if: success() && steps.gate.outputs.needed == 'true'
         run: |
           make verify-generated PYTHON=python
           make verify-offline PYTHON=python
           git diff --exit-code HEAD
+      - id: post_build
+        name: Recheck current main before artefact upload
+        if: success() && steps.gate.outputs.needed == 'true'
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ github.sha }}
+        run: *classify_revision
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: steps.gate.outputs.needed == 'true'
+        if: success() && steps.gate.outputs.needed == 'true' && steps.post_build.outputs.current == 'true'
         with:
           path: docs
   deploy:
     needs: build
-    if: needs.build.outputs.needed == 'true'
+    if: >-
+      needs.build.result == 'success' &&
+      needs.build.outputs.needed == 'true' &&
+      needs.build.outputs.current == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -80,35 +173,13 @@ jobs:
       pages: write
       id-token: write
     steps:
-      - name: Recheck current main immediately before deployment
+      - id: final
+        name: Recheck current main immediately before deployment
         shell: python
         env:
           GH_TOKEN: ${{ github.token }}
           REVISION: ${{ github.sha }}
-        run: |
-          import json
-          import os
-          import re
-          import subprocess
-
-          def unique_object(pairs):
-              result = dict(pairs)
-              if len(result) != len(pairs):
-                  raise ValueError("GitHub ref response contains duplicate keys")
-              return result
-
-          revision = os.environ["REVISION"]
-          if not re.fullmatch(r"[0-9a-f]{40}", revision):
-              raise SystemExit("Expected a full event commit SHA")
-          endpoint = f"repos/{os.environ['GITHUB_REPOSITORY']}/git/ref/heads/main"
-          ref = json.loads(
-              subprocess.check_output(["gh", "api", endpoint], timeout=30),
-              object_pairs_hook=unique_object,
-          )
-          if not isinstance(ref, dict) or ref.get("ref") != "refs/heads/main":
-              raise SystemExit("GitHub did not return the exact main ref")
-          commit = ref.get("object")
-          if not isinstance(commit, dict) or commit.get("type") != "commit" or commit.get("sha") != revision:
-              raise SystemExit("Current main does not match the Pages build revision")
+        run: *classify_revision
       - id: deployment
+        if: success() && steps.final.outputs.current == 'true'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

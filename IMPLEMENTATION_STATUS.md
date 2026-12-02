@@ -1,5 +1,21 @@
 # Current Implementation Status
 
+## Superseded Pages Runs
+
+- The [delayed run for `6427709`](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46948472598)
+  stopped before deployment after main advanced. The public workflow now
+  reports a confirmed fast-forward as a skip and explicitly says the old
+  revision was not deployed. Unexpected history and ref/API errors still fail.
+- The shared revision check runs before checkout, before artefact upload
+  and immediately before deployment. Triggers, action pins, permissions,
+  serialisation and exact-current-revision backup evidence checks are unchanged.
+- All 192 regression tests, lock/compilation checks, offline validation,
+  public-safety scanning and whitespace checks passed. Stale timing and
+  failure paths were tested with fixtures; the render was byte-identical.
+  Verify public CI and the actual Pages deployment against the release SHA
+  using the [handoff guide](docs/HANDOFF.md#publication-evidence). Do not
+  manufacture a live stale run or dispatch a backup.
+
 ## Archive SEO Fallback Preview
 
 - Approved at baseline `c418c81` and implemented as documentation and
