@@ -2034,8 +2034,6 @@ def validate_pages_deployment_workflow(errors: list[str]) -> None:
         "successful canonical run guard": r"workflow_run\.conclusion == 'success'",
         "canonical main branch guard": r"workflow_run\.head_branch == 'main'",
         "canonical repository identity guard": r"workflow_run\.head_repository\.full_name == github\.repository",
-        "deployment retry gate": r"scripts/pages-deployment-gate\.py",
-        "Pages deployment action": r"actions/deploy-pages@[0-9a-f]{40}",
         "Pages environment": r"name:\s*github-pages",
         "non-cancelling Pages concurrency": r"cancel-in-progress:\s*false",
     }
@@ -2043,31 +2041,76 @@ def validate_pages_deployment_workflow(errors: list[str]) -> None:
         matches = re.findall(pattern, text)
         if not matches:
             errors.append(f"Pages deployment workflow missing {label}")
-    if not re.search(r"actions/checkout@[0-9a-f]{40}[^\n]*\n        with:\n          ref: \$\{\{ github\.sha \}\}", build):
-        errors.append("Pages build must check out the exact GITHUB_SHA")
     if "actions/checkout@" in deploy:
         errors.append("Pages deploy must not check out the repository")
-    guard = re.search(
-        r"(?ms)^      - name: Recheck current main immediately before deployment\n(.*?)(?=^      - |\Z)",
-        deploy,
-    )
-    action = re.search(r"(?m)^        uses: actions/deploy-pages@[0-9a-f]{40}", deploy)
-    if not guard or not action or guard.end() > action.start():
-        errors.append("Pages deploy must check current main before the deployment action")
-    else:
-        for marker in (
-            "GH_TOKEN: ${{ github.token }}",
-            "REVISION: ${{ github.sha }}",
-            "/git/ref/heads/main",
-        ):
-            if marker not in guard[1]:
-                errors.append(f"Pages pre-deployment main guard missing {marker}")
-        if re.search(r"(?m)^        (if|continue-on-error):", guard[1]):
-            errors.append("Pages pre-deployment main guard must run and fail closed")
+    if re.search(r"(?m)^\s*(?:- )?continue-on-error:|\balways\s*\(", text):
+        errors.append("Pages deployment workflow must not suppress or bypass failures")
     if not re.search(r"(?m)^    permissions:\n      contents: read$", deploy):
         errors.append("Pages deploy must retain contents: read for its current-main check")
     if "workflow_call:" in text or "inputs.revision" in text:
         errors.append("Pages deployment must not use reusable-workflow revision overrides")
+
+    build_header, *build_steps = re.split(r"(?m)^      - ", build)
+    deploy_header, *deploy_steps = re.split(r"(?m)^      - ", deploy)
+    if len(build_steps) < 7 or len(deploy_steps) != 2:
+        errors.append("Pages revision guards must bracket checkout, artefact upload and deployment")
+        return
+    initial, checkout, gate, *verification, post_build, upload = build_steps
+    final, action = deploy_steps
+    initial_if = "success() && steps.initial.outputs.current == 'true'"
+    needed_if = "success() && steps.gate.outputs.needed == 'true'"
+
+    def check_if(label: str, step: str, expected: str | None) -> None:
+        conditions = re.findall(r"(?m)^        if:[^\n]*", step)
+        if conditions != ([] if expected is None else [f"        if: {expected}"]):
+            errors.append(f"Pages {label} has an incorrect success condition")
+
+    for revision_step, step in (("initial", initial), ("post_build", post_build), ("final", final)):
+        run = "&classify_revision |" if revision_step == "initial" else "*classify_revision"
+        for marker in (
+            f"id: {revision_step}", "        shell: python", "          GH_TOKEN: ${{ github.token }}",
+            "          REVISION: ${{ github.sha }}", f"        run: {run}",
+        ):
+            if marker not in step.splitlines():
+                errors.append(f"Pages {revision_step} revision guard missing {marker.strip()}")
+        check_if(f"{revision_step} revision guard", step, needed_if if revision_step == "post_build" else None)
+    for marker in ("/git/ref/heads/main", "/compare/{revision}...{observed}?per_page=1", "timeout=30"):
+        if marker not in initial:
+            errors.append(f"Pages shared revision classifier missing {marker}")
+
+    if not re.match(r"uses: actions/checkout@[0-9a-f]{40}\b", checkout) or (
+        "          ref: ${{ github.sha }}" not in checkout.splitlines()
+    ):
+        errors.append("Pages build must check out the exact GITHUB_SHA after the initial guard")
+    check_if("checkout", checkout, initial_if)
+    if not gate.startswith("id: gate\n") or "scripts/pages-deployment-gate.py" not in gate:
+        errors.append("Pages build must retain the exact-revision deployment retry gate")
+    check_if("retry gate", gate, initial_if)
+
+    for step in verification:
+        check_if("verification step", step, needed_if)
+    for command in ("verify-regressions", "verify-generated", "verify-offline", "git diff --exit-code HEAD"):
+        if not any(command in step for step in verification):
+            errors.append(f"Pages {command} verification must precede the pre-upload revision guard")
+    if not re.match(r"uses: actions/upload-pages-artifact@[0-9a-f]{40}\b", upload):
+        errors.append("Pages build must check current main immediately before the artefact upload")
+    check_if("artefact upload", upload, f"{needed_if} && steps.post_build.outputs.current == 'true'")
+
+    if not re.search(
+        r"(?m)^    outputs:\n      needed: \$\{\{ steps\.gate\.outputs\.needed \}\}\n"
+        r"      current: \$\{\{ steps\.post_build\.outputs\.current \}\}$",
+        build_header,
+    ):
+        errors.append("Pages build must expose the retry gate and post-build revision outputs")
+    if not re.search(
+        r"(?m)^    needs: build\n    if: >-\n      needs\.build\.result == 'success' &&\n"
+        r"      needs\.build\.outputs\.needed == 'true' &&\n      needs\.build\.outputs\.current == 'true'$",
+        deploy_header,
+    ):
+        errors.append("Pages deploy must require a successful, needed and current build")
+    if not re.search(r"(?m)^        uses: actions/deploy-pages@[0-9a-f]{40}\b", action):
+        errors.append("Pages deploy must check current main immediately before the deployment action")
+    check_if("deployment action", action, "success() && steps.final.outputs.current == 'true'")
 
 
 def main(argv: list[str] | None = None) -> int:

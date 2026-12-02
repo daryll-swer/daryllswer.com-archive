@@ -2,22 +2,17 @@
 
 ## Current Objective
 
-Document the approved three-state SEO fallback and verify the rendered
-metadata, sitemap and RSS in an isolated regression test. Baseline: `c418c81`.
+Skip confirmed superseded Pages runs without weakening the exact-revision
+deployment guard. Baseline: `7a677db`.
 
 ## Work and Completion Gates
 
-1. Complete: record what changes for each reader route in the recovery guide.
-2. Complete: verify all three fixture states offline and compare normal-state
-   output byte-for-byte against the baseline.
-3. Complete: documentation and regression test published at `7b9dbb8`;
-   exact-revision [CI](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46509341744)
-   and [Pages](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46509341634)
-   passed. No production SEO changes or forced fallback.
-4. Complete: the 1 December scheduled backup captured that same commit;
-   see the [backup receipt](IMPLEMENTATION_STATUS.md#verified-scheduled-backup).
-5. Complete: both public dependency updates were reviewed and merged, with
-   [exact-revision CI and Pages evidence](IMPLEMENTATION_STATUS.md#verified-dependency-merges).
+1. Complete: classify confirmed fast-forwards as skips before checkout, before artefact
+   upload and immediately before deployment; fail closed on other mismatches.
+2. Complete: verify skip paths, real failures, no-op and retry behaviour,
+   and unchanged private-backup evidence requirements with fixtures.
+3. Publish normally and verify CI and Pages for the exact release SHA. Do not
+   create a live stale run or trigger a private backup.
 
 ## Owner Follow-ups
 

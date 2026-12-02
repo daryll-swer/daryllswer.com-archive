@@ -6,9 +6,11 @@ import subprocess
 import sys
 import tempfile
 import textwrap
-from unittest.mock import patch
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -135,13 +137,6 @@ class WorkflowSafetyTests(unittest.TestCase):
         finally:
             plan_path.unlink(missing_ok=True)
 
-    def test_pages_workflow_skips_only_successful_revision_and_retries_missing_record(self):
-        text = (ROOT / ".github/workflows/deploy-pages.yml").read_text(encoding="utf-8")
-        self.assertIn("scripts/pages-deployment-gate.py", text)
-        self.assertIn("if: needs.build.outputs.needed == 'true'", text)
-        self.assertIn("cancel-in-progress: false", text)
-        self.assertIn("Recheck current main immediately before deployment", text)
-
     def test_canonical_completion_deploys_trusted_main_sha_without_reusable_call(self):
         pages = (ROOT / ".github/workflows/deploy-pages.yml").read_text(encoding="utf-8")
         canonical = (ROOT / ".github/workflows/canonical-drift.yml").read_text(encoding="utf-8")
@@ -179,6 +174,28 @@ class WorkflowSafetyTests(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 gate.gh_json("repos/example/repo/deployments")
 
+    def test_gate_outputs_noop_for_exact_deployment_and_retry_for_unproven_revision(self):
+        gate = load("pages_deployment_gate_outputs", ROOT / "scripts/pages-deployment-gate.py")
+        revision = "a" * 40
+        exact = {"id": 3, "sha": revision, "created_at": "2026-01-01T00:00:00Z"}
+        other = {**exact, "id": 4, "sha": "b" * 40}
+        for deployments, statuses, needed, api_calls in (
+            ([exact], [{"state": "success"}], "false", 2),
+            ([exact], [{"state": "failure"}, {"state": "success"}], "true", 2),
+            ([exact], [], "true", 2),
+            ([exact, other], [], "true", 1),
+            ([], [], "true", 1),
+        ):
+            with (
+                self.subTest(deployments=deployments, statuses=statuses),
+                patch.object(gate, "gh_json", side_effect=[deployments, statuses]) as api,
+                patch.object(sys, "argv", ["gate", "--revision", revision, "--repository", "example/archive"]),
+                redirect_stdout(StringIO()) as output,
+            ):
+                self.assertEqual(gate.main(), 0)
+                self.assertEqual(output.getvalue(), f"needed={needed}\n")
+                self.assertEqual(api.call_count, api_calls)
+
     def test_gate_api_queries_are_bounded_to_latest_deployment_and_status(self):
         gate = load("pages_deployment_gate_bounded_calls", ROOT / "scripts/pages-deployment-gate.py")
         calls = []
@@ -198,56 +215,173 @@ class WorkflowSafetyTests(unittest.TestCase):
 
 class PagesVerificationTests(unittest.TestCase):
     revision = "a" * 40
+    observed = "b" * 40
     repository = "example/archive"
     main_ref = {"ref": "refs/heads/main", "object": {"type": "commit", "sha": revision}}
-    guard_name = "      - name: Recheck current main immediately before deployment\n"
+    newer_ref = {"ref": "refs/heads/main", "object": {"type": "commit", "sha": observed}}
+    compare = {
+        "status": "ahead", "ahead_by": 2, "behind_by": 0,
+        "base_commit": {"sha": revision}, "merge_base_commit": {"sha": revision},
+    }
+    final_guard = "      - id: final\n"
     pages = PAGES_PATH.read_text(encoding="utf-8")
 
-    def run_inline_guard(self, response: bytes | Exception, *, revision: str | None = None):
-        step = self.pages.split(self.guard_name, 1)[1]
-        python = re.search(r"(?ms)^        run: \|\n(.*?)(?=^      - |\Z)", step)[1]
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.output = Path(temp.name) / "output"
+        self.summary = Path(temp.name) / "summary"
+
+    def run_inline_guard(self, *responses, revision=None, repository=None):
+        self.output.unlink(missing_ok=True)
+        self.summary.unlink(missing_ok=True)
+        python = re.search(r"(?ms)^        run: &classify_revision \|\n(.*?)(?=^      - |\Z)", self.pages)[1]
         code = compile(textwrap.dedent(python), str(PAGES_PATH), "exec")
         with (
-            patch.dict(os.environ, {"REVISION": self.revision if revision is None else revision,
-                                    "GITHUB_REPOSITORY": self.repository}),
-            patch.object(subprocess, "check_output",
-                         return_value=response if isinstance(response, bytes) else None,
-                         side_effect=response if isinstance(response, Exception) else None) as api,
+            patch.dict(os.environ, {
+                "REVISION": self.revision if revision is None else revision,
+                "GITHUB_REPOSITORY": self.repository if repository is None else repository,
+                "GITHUB_OUTPUT": str(self.output),
+                "GITHUB_STEP_SUMMARY": str(self.summary),
+            }),
+            patch.object(subprocess, "check_output", side_effect=[
+                item if isinstance(item, (bytes, Exception)) else json.dumps(item).encode() for item in responses
+            ]) as self.api,
         ):
             exec(code, {})
-        return api
 
     def test_guard_accepts_only_matching_main_commit_from_repository_ref_endpoint(self):
-        api = self.run_inline_guard(json.dumps(self.main_ref).encode())
-        api.assert_called_once_with(["gh", "api", f"repos/{self.repository}/git/ref/heads/main"], timeout=30)
+        self.run_inline_guard(self.main_ref)
+        self.api.assert_called_once_with(
+            ["gh", "api", f"repos/{self.repository}/git/ref/heads/main"], timeout=30, stderr=subprocess.DEVNULL,
+        )
+        self.assertEqual(self.output.read_text(), "current=true\n")
+        self.assertFalse(self.summary.exists())
+
+    def test_guard_skips_only_confirmed_fast_forward_with_explicit_not_deployed_summary(self):
+        self.run_inline_guard(self.newer_ref, self.compare)
+        self.assertEqual(self.api.call_count, 2)
+        self.api.assert_called_with(
+            ["gh", "api", f"repos/{self.repository}/compare/{self.revision}...{self.observed}?per_page=1"],
+            timeout=30, stderr=subprocess.DEVNULL,
+        )
+        self.assertEqual(self.output.read_text(), "current=false\n")
+        self.assertEqual(
+            self.summary.read_text(),
+            f"Skipped: superseded by a newer main revision. Event `{self.revision}` not deployed; "
+            f"observed main `{self.observed}` (confirmed fast-forward).\n",
+        )
 
     def test_guard_rejects_wrong_ref_commit_sha_and_shape(self):
         for response in (
             {**self.main_ref, "ref": "refs/heads/main-old"},
-            {**self.main_ref, "object": {**self.main_ref["object"], "sha": "b" * 40}},
-            {**self.main_ref, "object": {**self.main_ref["object"], "type": "tag"}},
+            *({**self.main_ref, "object": {"type": "commit", "sha": sha}}
+              for sha in (True, 123, "a" * 39, "A" * 40, self.revision + "\n", None)),
+            {**self.main_ref, "object": {"type": "tag", "sha": self.revision}},
             {**self.main_ref, "object": {}},
             {**self.main_ref, "object": self.revision},
             {"object": self.main_ref["object"]},
             [self.main_ref],
             None,
         ):
-            with self.subTest(response=response), self.assertRaises(SystemExit):
-                self.run_inline_guard(json.dumps(response).encode())
+            with self.subTest(response=response):
+                self.assert_guard_failure("main", response)
+                self.assertEqual(self.api.call_count, 1)
+
+    def test_guard_rejects_rewind_divergence_and_unproven_or_malformed_comparisons(self):
+        for response in (
+            {**self.compare, "status": "behind", "ahead_by": 0, "behind_by": 2},
+            {**self.compare, "status": "diverged", "behind_by": 2},
+            {**self.compare, "status": "identical"},
+            *({**self.compare, "ahead_by": value} for value in (True, 0, -1, "2", 2.0, None)),
+            *({**self.compare, "behind_by": value} for value in (False, 1, "0", 0.0, None)),
+            *({**self.compare, key: value} for key in ("base_commit", "merge_base_commit")
+              for value in ({"sha": self.observed}, {}, self.revision, None)),
+            {},
+            [],
+        ):
+            with self.subTest(response=response):
+                self.assert_guard_failure("comparison|confirmed fast-forward", self.newer_ref, response)
+                self.assertEqual(self.api.call_count, 2)
+
+    def assert_guard_failure(self, message, *responses, **kwargs):
+        with self.assertRaisesRegex(SystemExit, message) as error:
+            self.run_inline_guard(*responses, **kwargs)
+        self.assertNotIn("untrusted payload", str(error.exception))
+        self.assertFalse(self.output.exists())
+        self.assertFalse(self.summary.exists())
 
     def test_guard_rejects_missing_or_malformed_data_and_api_failures(self):
-        for response, error in (
-            (b"", json.JSONDecodeError),
-            (b'{"ref":', json.JSONDecodeError),
-            (b'{"ref":"head","ref":"refs/heads/main"}', ValueError),
-            (subprocess.CalledProcessError(1, "gh", output=json.dumps(self.main_ref).encode()),
-             subprocess.CalledProcessError),
-            (subprocess.TimeoutExpired("gh", 30), subprocess.TimeoutExpired),
+        for response, message in (
+            (b"", "response is malformed"),
+            (b'{"field":', "response is malformed"),
+            (b'{"field":{"sha":"first","sha":"second"}}', "response is malformed"),
+            (b'{"field":NaN}', "response is malformed"),
+            (subprocess.CalledProcessError(1, "gh", stderr=b"untrusted payload"), "gh exit status 1"),
+            (subprocess.TimeoutExpired("gh", 30), "request timed out"),
+            (OSError("untrusted payload"), "Could not run gh"),
         ):
-            with self.subTest(response=response), self.assertRaises(error):
-                self.run_inline_guard(response)
-        with self.assertRaisesRegex(SystemExit, "full event commit SHA"):
-            self.run_inline_guard(json.dumps(self.main_ref).encode(), revision=self.revision[:7])
+            with self.subTest(response=response):
+                self.assert_guard_failure(message, response)
+                self.assert_guard_failure(message, self.newer_ref, response)
+        self.assert_guard_failure("full event commit SHA", revision=self.revision[:7])
+        self.api.assert_not_called()
+        self.assert_guard_failure("GitHub owner/repository", repository="example/..")
+        self.api.assert_not_called()
+
+    def test_publication_wiring_for_skips_failures_noop_and_retry(self):
+        # Evaluate only the conjunctions used by these steps, with mocked runner status and outputs.
+        build, deploy = self.pages.split("\n  deploy:\n")
+        deploy_if = re.search(r"(?m)^    if: >-\n((?:^      [^\n]+\n)+)", deploy)[1]
+
+        def condition(job, step_header):
+            step = job.split(f"      - {step_header}", 1)[1].split("\n      - ", 1)[0]
+            return re.search(r"(?m)^        if: (.+)$", step)[1]
+
+        def allowed(expression, values, *, success):
+            if not success:  # Explicit or default Actions success check.
+                return False
+            for term in expression.split("&&"):
+                if term.strip() != "success()":
+                    key, expected = re.fullmatch(r"\s*([\w.]+) == '([\w]+)'\s*", term).groups()
+                    if values.get(key) != expected:
+                        return False
+            return True
+
+        checkout_if = condition(build, "uses: actions/checkout@")
+        verify_if = condition(build, "name: Verify lock, compilation and regressions")
+        post_build_if = condition(build, "id: post_build")
+        upload_if = condition(build, "uses: actions/upload-pages-artifact@")
+        action_if = condition(deploy, "id: deployment")
+        # None models a skipped step (or a failing guard, if the job did not succeed).
+        for label, initial, needed, build_success, post, final, deploy_success, expected in (
+            ("already deployed", "true", "false", True, None, None, True, (True, False, False, False, False, False)),
+            ("current retry", "true", "true", True, "true", "true", True, (True, True, True, True, True, True)),
+            ("stale before checkout", "false", None, True, None, None, True, (False,) * 6),
+            ("real verification failure", "true", "true", False, None, None, True, (True, True, False, False, False, False)),
+            ("stale before upload", "true", "true", True, "false", None, True, (True, True, True, False, False, False)),
+            ("artefact upload failed", "true", "true", False, "true", None, True, (True, True, True, True, False, False)),
+            ("stale before deploy", "true", "true", True, "true", "false", True, (True, True, True, True, True, False)),
+            ("final guard failed", "true", "true", True, "true", None, False, (True, True, True, True, True, False)),
+        ):
+            with self.subTest(scenario=label):
+                values = {
+                    "steps.initial.outputs.current": initial,
+                    "steps.gate.outputs.needed": needed,
+                    "steps.post_build.outputs.current": post,
+                    "steps.final.outputs.current": final,
+                    "needs.build.result": "success" if build_success else "failure",
+                    "needs.build.outputs.needed": needed,
+                    "needs.build.outputs.current": post,
+                }
+                self.assertEqual((
+                    allowed(checkout_if, values, success=True),
+                    allowed(verify_if, values, success=True),
+                    allowed(post_build_if, values, success=build_success or post is not None),
+                    allowed(upload_if, values, success=build_success or post is not None),
+                    allowed(deploy_if, values, success=True),
+                    allowed(action_if, values, success=deploy_success),
+                ), expected)
 
     def test_validator_rejects_checkout_guard_override_and_suppressed_failure(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -264,12 +398,26 @@ class PagesVerificationTests(unittest.TestCase):
 
             self.assertEqual(validate(self.pages), [])
             for workflow, message in (
-                (self.pages.replace(self.guard_name, "      - uses: actions/checkout@v7\n" + self.guard_name),
+                (self.pages.replace(self.final_guard, "      - uses: actions/checkout@v7\n" + self.final_guard),
                  "must not check out"),
                 (self.pages.replace("REVISION: ${{ github.sha }}", "REVISION: ${{ github.event.workflow_run.head_sha }}"),
                  "guard missing REVISION"),
-                (self.pages.replace(self.guard_name, self.guard_name + "        continue-on-error: true\n"),
-                 "must run and fail closed"),
+                (self.pages.replace(self.final_guard, self.final_guard + "        continue-on-error: true\n"),
+                 "must not suppress or bypass failures"),
+                (self.pages.replace("run: *classify_revision", "run: echo current=true", 1),
+                 "post_build revision guard missing"),
+                (self.pages.replace("success() && steps.initial.outputs.current == 'true'", "success()", 1),
+                 "checkout has an incorrect success condition"),
+                (self.pages.replace("make verify-offline PYTHON=python", "# removed"),
+                 "verify-offline verification must precede"),
+                (self.pages.replace(" && steps.post_build.outputs.current == 'true'", ""),
+                 "artefact upload has an incorrect success condition"),
+                (self.pages.replace("steps.post_build.outputs.current }}", "steps.initial.outputs.current }}"),
+                 "must expose the retry gate and post-build revision outputs"),
+                (self.pages.replace("needs.build.result == 'success' &&", "always() &&"),
+                 "deploy must require a successful, needed and current build"),
+                (self.pages.replace("success() && steps.final.outputs.current == 'true'", "success()"),
+                 "deployment action has an incorrect success condition"),
             ):
                 with self.subTest(message=message):
                     self.assertTrue(any(message in error for error in validate(workflow)))
