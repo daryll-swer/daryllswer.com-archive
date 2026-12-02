@@ -14,6 +14,28 @@
   workflow, source status or deployed SEO settings changed. Verify publication
   against the exact release commit using [the handoff guide](docs/HANDOFF.md).
 
+## Verified Dependency Merges
+
+- [PR #6](https://github.com/daryll-swer/daryllswer.com-archive/pull/6)
+  updated `nh3` to 0.3.8 and merged as `0aeae52`. All 188 tests passed on
+  the proposed merge; all 52 locked release hashes matched PyPI, and the
+  generated output was unchanged. Exact-revision
+  [CI](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46948154069)
+  and [Pages](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46948164749)
+  passed. Pages deployment: `8235494968`.
+- [PR #5](https://github.com/daryll-swer/daryllswer.com-archive/pull/5)
+  was refreshed to [`lxml` 6.2.1](https://github.com/lxml/lxml/releases/tag/lxml-6.2.1)
+  against `0aeae52`, retaining `nh3` 0.3.8. All 164 release hashes matched PyPI,
+  all 188 local tests and [PR CI](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46949255269)
+  passed, and generated output was unchanged. The squash merge `c681b89`
+  matched the tested tree. Exact-revision
+  [CI](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46949555396)
+  and [Pages](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46949567155)
+  passed. Pages deployment `8235644577` served the expected homepage and sitemap bytes.
+- Both updates were reviewed and merged manually. The public PR queue was
+  empty on 3 December 2026. No manual backup was triggered; these merges
+  do not establish that a later scheduled snapshot has captured them.
+
 ## Verified Scheduled Backup
 
 - The [1 December scheduled run](https://github.com/daryll-swer/daryllswer.com-archive-backup/actions/runs/46762076826)

@@ -16,17 +16,16 @@ metadata, sitemap and RSS in an isolated regression test. Baseline: `c418c81`.
    passed. No production SEO changes or forced fallback.
 4. Complete: the 1 December scheduled backup captured that same commit;
    see the [backup receipt](IMPLEMENTATION_STATUS.md#verified-scheduled-backup).
+5. Complete: both public dependency updates were reviewed and merged, with
+   [exact-revision CI and Pages evidence](IMPLEMENTATION_STATUS.md#verified-dependency-merges).
 
 ## Owner Follow-ups
 
 - Google Search Console: verify homepage indexing and sitemap Success. Earlier
   fetch tests passed; account-level acceptance remains unverified.
 - Bing Webmaster Tools: optional registration/import decision.
-- Public dependency review: [PR #5 (lxml)](https://github.com/daryll-swer/daryllswer.com-archive/pull/5)
-  and [PR #6 (nh3)](https://github.com/daryll-swer/daryllswer.com-archive/pull/6)
-  passed CI separately and share dependency files. Review and merge one at
-  a time; recheck the second against the updated `main`. Dependabot opens
-  PRs and CI tests them; passing CI does not replace manual approval.
+- No open public dependency PRs as checked on 3 December 2026.
+  Dependabot opens PRs and CI tests them; manual approval remains required.
 - VoiceOver is cancelled. Backup setup and same-URL media detection are
   complete. GitHub-only continuity is an accepted limit.
 
@@ -42,11 +41,12 @@ are evidence, not permission for a new consequential action.
 
 Read [AGENTS.md](AGENTS.md), then this plan and
 [the current ledger](IMPLEMENTATION_STATUS.md). Inspect current Git and remote
-state before continuing. Verify release evidence against the exact commit;
-there is no live fallback to trigger. For the separate efficiency comparison,
-use the next normal scheduled canonical run on `c418c81` or a descendant and
-compare media checks and reconciliation timings using the ledger baseline.
-Do not dispatch an extra run or rely on a prior chat, worker or local temp path.
+state before continuing. For the efficiency comparison, use the next normal
+scheduled canonical run on `c418c81` or a descendant and compare media checks
+and reconciliation timings using the ledger baseline. At the next scheduled
+backup, verify the snapshot against the public revision it selected before
+claiming the dependency merges are backed up. Do not dispatch extra runs or
+rely on a prior chat, worker or local temp path.
 
 ## References
 
