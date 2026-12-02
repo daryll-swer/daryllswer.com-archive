@@ -11,8 +11,11 @@ deployment guard. Baseline: `7a677db`.
    upload and immediately before deployment; fail closed on other mismatches.
 2. Complete: verify skip paths, real failures, no-op and retry behaviour,
    and unchanged private-backup evidence requirements with fixtures.
-3. Publish normally and verify CI and Pages for the exact release SHA. Do not
-   create a live stale run or trigger a private backup.
+3. Complete: published as `4bade13`; exact-revision
+   [CI](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46967734352)
+   and [Pages](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46967734406)
+   passed. Pages deployment `8237992161` served the committed homepage.
+   No live stale run or manual backup was triggered.
 
 ## Owner Follow-ups
 
