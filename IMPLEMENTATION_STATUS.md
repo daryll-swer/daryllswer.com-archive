@@ -14,6 +14,21 @@
   workflow, source status or deployed SEO settings changed. Verify publication
   against the exact release commit using [the handoff guide](docs/HANDOFF.md).
 
+## Verified Scheduled Backup
+
+- The [1 December scheduled run](https://github.com/daryll-swer/daryllswer.com-archive-backup/actions/runs/46762076826)
+  passed both preparation and publication. On 3 December 2026, the
+  snapshot's recorded source commit
+  `7b9dbb85a1605f3dbf0cc93c8c6e2ee20558fd14` matched public `main` exactly.
+- The stored manifest's SHA-256 matched the backup record. The copies of
+  `docs/SEO_RECOVERY.md` and `tests/test_archive_seo.py` matched their public
+  Git blobs byte-for-byte. This is a point-in-time receipt, not a claim that
+  later public commits are already backed up. No manual run was triggered.
+- As checked on 3 December, the private repo had no open PRs and no active
+  Dependabot configuration. Snapshot refreshes copy public releases as data;
+  the private workflow's own action pins and trusted tooling pin require
+  separate review. Auto-merge remains off in both repositories.
+
 ## Main Archive Efficiency and Maintainability
 
 - Baseline: public `main` at `379a384`. The public workflow has a standard

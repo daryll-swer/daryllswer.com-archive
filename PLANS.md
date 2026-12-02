@@ -10,17 +10,25 @@ metadata, sitemap and RSS in an isolated regression test. Baseline: `c418c81`.
 1. Complete: record what changes for each reader route in the recovery guide.
 2. Complete: verify all three fixture states offline and compare normal-state
    output byte-for-byte against the baseline.
-3. Publish the documentation and regression test only, then verify CI and
-   Pages for the exact commit. No production SEO changes or forced fallback.
+3. Complete: documentation and regression test published at `7b9dbb8`;
+   exact-revision [CI](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46509341744)
+   and [Pages](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46509341634)
+   passed. No production SEO changes or forced fallback.
+4. Complete: the 1 December scheduled backup captured that same commit;
+   see the [backup receipt](IMPLEMENTATION_STATUS.md#verified-scheduled-backup).
 
 ## Owner Follow-ups
 
 - Google Search Console: verify homepage indexing and sitemap Success. Earlier
   fetch tests passed; account-level acceptance remains unverified.
 - Bing Webmaster Tools: optional registration/import decision.
-- VoiceOver is cancelled. Backup setup, dependency approvals and same-URL
-  media detection are complete. GitHub-only continuity is an accepted limit.
-  None of these is a new owner decision.
+- Public dependency review: [PR #5 (lxml)](https://github.com/daryll-swer/daryllswer.com-archive/pull/5)
+  and [PR #6 (nh3)](https://github.com/daryll-swer/daryllswer.com-archive/pull/6)
+  passed CI separately and share dependency files. Review and merge one at
+  a time; recheck the second against the updated `main`. Dependabot opens
+  PRs and CI tests them; passing CI does not replace manual approval.
+- VoiceOver is cancelled. Backup setup and same-URL media detection are
+  complete. GitHub-only continuity is an accepted limit.
 
 ## Constraints
 
