@@ -2,8 +2,9 @@
 
 ## Current Objective
 
-Skip confirmed superseded Pages runs without weakening the exact-revision
-deployment guard. Baseline: `7a677db`.
+Verify recovery of the scheduled private backup and enable free Dependabot
+alerts and update PRs in both repositories. The superseded Pages fix remains
+complete.
 
 ## Work and Completion Gates
 
@@ -16,14 +17,20 @@ deployment guard. Baseline: `7a677db`.
    and [Pages](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46967734406)
    passed. Pages deployment `8237992161` served the committed homepage.
    No live stale run or manual backup was triggered.
+4. Complete: enabled and verified repository-level Dependabot alerts and
+   security-update PRs in both repositories. Public routine updates are
+   unchanged; private monthly Actions-only configuration is published.
+   Keep all merges manual.
+5. Pending: verify the next normal weekly private backup and collect timings
+   from the next three normal canonical runs.
 
 ## Owner Follow-ups
 
 - Google Search Console: verify homepage indexing and sitemap Success. Earlier
   fetch tests passed; account-level acceptance remains unverified.
 - Bing Webmaster Tools: optional registration/import decision.
-- No open public dependency PRs as checked on 3 December 2026.
-  Dependabot opens PRs and CI tests them; manual approval remains required.
+- Review dependency PRs when opened. Public CI tests them; manual approval
+  remains required in both repositories.
 - VoiceOver is cancelled. Backup setup and same-URL media detection are
   complete. GitHub-only continuity is an accepted limit.
 
@@ -31,20 +38,23 @@ deployment guard. Baseline: `7a677db`.
 
 Preserve rights, article/media bytes, source-first SEO, atomic reconciliation,
 source-freeze safeguards, schedules and permissions. No payment method, paid
-capacity, history rewrite or accelerated backup retries. The private backup
-repository, tooling pin and schedule are out of scope. Historical approvals
-are evidence, not permission for a new consequential action.
+capacity, history rewrite or accelerated backup retries. Private changes are
+limited to Dependabot settings, its configuration and operating guidance.
+Keep the backup workflow, tooling pin, guard and schedule unchanged.
+Historical approvals are evidence, not permission for a new consequential action.
 
 ## Next Pickup
 
 Read [AGENTS.md](AGENTS.md), then this plan and
 [the current ledger](IMPLEMENTATION_STATUS.md). Inspect current Git and remote
-state before continuing. For the efficiency comparison, use the next normal
-scheduled canonical run on `c418c81` or a descendant and compare media checks
-and reconciliation timings using the ledger baseline. At the next scheduled
-backup, verify the snapshot against the public revision it selected before
-claiming the dependency merges are backed up. Do not dispatch extra runs or
-rely on a prior chat, worker or local temp path.
+state before continuing. The 8 December backup did not start on a runner;
+the cause is not confirmed. At the next normal scheduled backup, verify the
+package against its selected, successfully deployed public revision, then
+check that it includes `c8d87d6` and compare it to current public `main`.
+If the runner remains blocked and included allowance is available, prepare
+a GitHub Support report for owner review. Do not dispatch extra runs.
+Compare the next three normal canonical runs before proposing more audit
+optimisation; use the 30 November and 7 December timings in the ledger.
 
 ## References
 

@@ -1,5 +1,23 @@
 # Current Implementation Status
 
+## Backup Recovery and Dependency Monitoring
+
+- The 8 December scheduled backup was blocked before preparation started;
+  publication was skipped. The error did not identify a workflow step or
+  establish allowance exhaustion. Account usage was not verified. No billing
+  changes or manual backup were made.
+- Reverified all 507 files of the retained package against its recorded
+  public source `7b9dbb8`, including provenance and checksums. On 9 December,
+  it was eight commits behind public `main` at `b66482d` and did not contain
+  `c8d87d6`. Recovery remains pending a successful normal scheduled refresh.
+- Repository-level Dependabot alerts and security-update PRs were enabled
+  and read back on both repositories on 9 December. The initial alert queries
+  returned zero open alerts, not proof of a completed scan. Keep the public
+  monthly Python and Actions checks. The published private configuration
+  requests monthly Actions-only version checks with at most two open routine
+  update PRs; the backup workflow blob and snapshot tree are unchanged.
+  Updates remain manual-review only. The trusted-tooling pin is separate.
+
 ## Superseded Pages Runs
 
 - The [delayed run for `6427709`](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46948472598)
@@ -85,11 +103,13 @@
   responses, timeouts, stale staged bytes, and wrong, malformed or unavailable
   GitHub ref data. Hash-lock consistency, compilation, offline validation
   (zero errors/warnings), public-safety and whitespace checks passed.
-- Release verification: match the published SHA to successful CI and Pages
-  build/deploy and to the latest successful Pages deployment. Compare the
-  next normal scheduled canonical run with baseline run
-  [46432381821](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46432381821);
-  do not dispatch an additional run.
+- Production comparison: the [30 November baseline](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/46432381821)
+  took 60 seconds total, 27 for drift/media audit and 14 for reconciliation.
+  The [7 December run](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/47832489270)
+  took 76, 64 and 1 seconds respectively. It checked all 69 media URLs
+  (59,449,688 bytes) and made no content changes; the baseline updated
+  seven posts. These are not like-for-like comparisons. Compare the next
+  three scheduled runs; do not dispatch additional runs or weaken media checks.
 
 ## Human-First README and Chat-Independent Handoff
 
