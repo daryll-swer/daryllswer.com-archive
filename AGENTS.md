@@ -17,8 +17,10 @@ This repository, not a previous chat or worker session, is the recovery source.
    editing. Preserve unrelated work. A previous test pass is not a current
    verification; successful reconciliation is not proof of Pages deployment.
 4. Record material progress, checks, unresolved risks and the exact next action
-   in the root plan/ledger before handing off. Do not store credentials,
-   session identifiers, temporary runtime paths or private account evidence.
+   in the root plan/ledger before handing off. Record project policy and
+   operational evidence only. Do not store personal prompts, credentials,
+   internal session identifiers, worker assignments, temporary runtime paths
+   or private account evidence.
 
 The active plan owns what comes next; the ledger owns observed results;
 architecture/decisions own enduring design. Keep these documents concise and

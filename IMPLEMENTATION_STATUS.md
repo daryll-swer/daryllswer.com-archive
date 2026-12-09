@@ -22,6 +22,11 @@
   schedule, tooling pin or snapshot change is part of this alignment.
   Verify the next normal scheduled refresh before claiming it includes
   `c8d87d6` or the updated `lxml` and `nh3` locks.
+- The 9 December template release passed exact-revision
+  [CI](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/48241661342)
+  and [Pages](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/48241661408);
+  deployment `8401355665` served the expected homepage bytes. Treat these as
+  historical release results, not evidence for a later commit.
 
 ## Superseded Pages Runs
 

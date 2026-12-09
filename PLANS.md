@@ -2,9 +2,11 @@
 
 ## Current Objective
 
-Verify recovery of the scheduled private backup and enable free Dependabot
-alerts and update PRs in both repositories. The superseded Pages fix remains
-complete.
+Complete and verify the handoff-privacy cleanup without breaking private
+snapshot recovery. Then verify the next normal private backup and compare
+scheduled canonical timings.
+Dependabot setup, the backup-template alignment and the superseded Pages fix
+are complete.
 
 ## Work and Completion Gates
 
@@ -21,8 +23,11 @@ complete.
    security-update PRs in both repositories. Public routine updates are
    unchanged; private monthly Actions-only configuration is published.
    Keep all merges manual.
-5. Pending: verify the next normal weekly private backup and collect timings
-   from the next three normal canonical runs.
+5. Pending: verify both cleaned histories and the first snapshot at the
+   cleaned, successfully deployed public revision. Do not dispatch a backup.
+6. Pending: verify the 15 December scheduled backup if it is the next run
+   after the latest validated public deployment. Compare the next three
+   normal canonical runs; do not dispatch either workflow for this check.
 
 ## Owner Follow-ups
 
@@ -49,8 +54,10 @@ Read [AGENTS.md](AGENTS.md), then this plan and
 [the current ledger](IMPLEMENTATION_STATUS.md). Inspect current Git and remote
 state before continuing. The 8 December backup did not start on a runner;
 the cause is not confirmed. At the next normal scheduled backup, verify the
-package against its selected, successfully deployed public revision, then
-check that it includes `c8d87d6` and compare it to current public `main`.
+package against its selected, successfully deployed public revision. Compare
+that revision to current public `main` and verify the reviewed `lxml` and
+`nh3` locks. Compare differently numbered historical revisions by content,
+not by ancestry to superseded commit IDs.
 If the runner remains blocked and included allowance is available, prepare
 a GitHub Support report for owner review. Do not dispatch extra runs.
 Compare the next three normal canonical runs before proposing more audit

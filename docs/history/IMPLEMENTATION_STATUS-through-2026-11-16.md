@@ -1,7 +1,7 @@
 # Historical Implementation Ledger Through 2026-11-16
 
 > Superseded historical evidence, preserved from the root ledger. All statuses,
-> worker references, pending lists and approvals below describe past checkpoints.
+> pending lists and approvals below describe past checkpoints.
 > They are not current instructions or continuing authorisation. Paths in code
 > spans are relative to the repository root. Resume from the current
 > [active plan](../../PLANS.md) and [ledger](../../IMPLEMENTATION_STATUS.md).
