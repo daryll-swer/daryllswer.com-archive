@@ -17,6 +17,11 @@
   requests monthly Actions-only version checks with at most two open routine
   update PRs; the backup workflow blob and snapshot tree are unchanged.
   Updates remain manual-review only. The trusted-tooling pin is separate.
+- The public backup template now matches the private workflow's reviewed
+  `actions/upload-artifact` v7.0.2 pin. No private workflow, permission,
+  schedule, tooling pin or snapshot change is part of this alignment.
+  Verify the next normal scheduled refresh before claiming it includes
+  `c8d87d6` or the updated `lxml` and `nh3` locks.
 
 ## Superseded Pages Runs
 
