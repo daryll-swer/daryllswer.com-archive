@@ -1524,8 +1524,6 @@ def validate_pages_site(
                 errors.append(f"{post['slug']}: GitHub Pages article still links the Google Sheet instead of the repo sheet page")
             if "../../sheets/as141253-ipv6-architecture-example/visual.html" not in html:
                 errors.append(f"{post['slug']}: GitHub Pages article missing repo-hosted AS141253 visual model link")
-            if "media-embed" not in html:
-                errors.append(f"{post['slug']}: GitHub Pages article missing podcast embed wrapper")
         validate_pages_heading_controls(page, post, errors)
     validate_pages_article_links(posts, archived_keys, errors)
     for page in sorted((ROOT / "docs").rglob("*.html")):

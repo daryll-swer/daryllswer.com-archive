@@ -2,9 +2,8 @@
 
 ## Current Objective
 
-Complete and verify the handoff-privacy cleanup without breaking private
-snapshot recovery. Then verify the next normal private backup and compare
-scheduled canonical timings.
+Allow canonical article edits to remove optional embeds without blocking
+publication. Then verify the next normal canonical and private backup runs.
 Dependabot setup, the backup-template alignment and the superseded Pages fix
 are complete.
 
@@ -23,11 +22,12 @@ are complete.
    security-update PRs in both repositories. Public routine updates are
    unchanged; private monthly Actions-only configuration is published.
    Keep all merges manual.
-5. Pending: verify both cleaned histories and the first snapshot at the
-   cleaned, successfully deployed public revision. Do not dispatch a backup.
-6. Pending: verify the 15 December scheduled backup if it is the next run
-   after the latest validated public deployment. Compare the next three
-   normal canonical runs; do not dispatch either workflow for this check.
+5. Complete: verified both rewritten main histories and the private snapshot
+   bound to public `3ed9643`. Older GitHub-managed refs were left unchanged.
+6. Pending: verify the validator fix through CI and Pages on its exact release
+   revision. At the next normal canonical run, confirm the source edit reaches
+   the published IPv6 guide. Verify the next normal backup separately and
+   continue collecting canonical timings. Do not dispatch either workflow.
 
 ## Owner Follow-ups
 

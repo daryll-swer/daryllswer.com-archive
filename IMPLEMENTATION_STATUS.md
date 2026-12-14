@@ -1,5 +1,21 @@
 # Current Implementation Status
 
+## Source Embed Removal
+
+- The [14 December scheduled canonical run](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/49367111920)
+  reconciled one changed post on the runner, then validation rejected the IPv6
+  guide for missing its optional podcast wrapper. No update was pushed.
+- The canonical guide now has plain podcast links without a player. The fix
+  removes the obsolete layout requirement, not the workbook, visual or
+  sanitisation safeguards. Verify publication and the next normal refresh
+  separately; do not dispatch either scheduled workflow.
+- A targeted live capture in a disposable checkout reproduced the sole
+  validation error before the fix and passed after it, retaining three
+  Packet Pushers links with no iframe or wrapper. All 197 tests, offline
+  checks and deterministic rendering passed. A separate local media audit
+  was incomplete after two fetch timeouts (67 of 69 checked); automated
+  reconciliation correctly took no action. No workflow guard was changed.
+
 ## Backup Recovery and Dependency Monitoring
 
 - The 8 December scheduled backup was blocked before preparation started;

@@ -1,4 +1,7 @@
 import importlib.util
+import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -21,6 +24,49 @@ def load_script(name: str, filename: str):
 
 RENDER = load_script("render_site_open_graph", "render-site.py")
 VALIDATOR = load_script("validate_site_open_graph", "validate-mirror.py")
+
+
+class RenderSiteOfflineTests(unittest.TestCase):
+    def test_ipv6_guide_with_plain_podcast_link_passes_offline_validation(self):
+        slug = "ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators"
+        podcast_url = "https://packetpushers.net/podcast/ipv6-buzz-129-ipv6-architecture-and-subnetting-with-daryll-swer/"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in (".github", "assets", "content", "data", "LICENSES", "schemas", "scripts"):
+                shutil.copytree(ROOT / name, root / name, ignore=shutil.ignore_patterns("__pycache__"))
+            for name in (
+                "archive-manifest.json", "archive-status.json", "LICENSING.md", "README.md",
+                "docs/CANONICAL_DRIFT.md", "docs/EXTERNAL_SOURCE_STATUS.md", "docs/SEO_RECOVERY.md",
+            ):
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / name, target)
+
+            archive = json.loads((root / "archive-manifest.json").read_text(encoding="utf-8"))
+            post = next(post for post in archive["posts"] if post["slug"] == slug)
+            source = root / post["bundle_path"] / "source" / "rendered-article.html"
+            # Model a refreshed source capture with no players but the same podcast link.
+            article = RENDER.lxml.html.fragment_fromstring(source.read_text(encoding="utf-8"), create_parent="div")
+            for player in article.xpath('.//iframe[contains(@src, "powerpress_embed=")]'):
+                player.drop_tree()
+            source.write_text(RENDER.lxml.html.tostring(article, encoding="unicode"), encoding="utf-8")
+
+            rendered = subprocess.run(
+                [sys.executable, "scripts/render-site.py"], cwd=root, capture_output=True, text=True, timeout=60,
+            )
+            self.assertEqual(rendered.returncode, 0, rendered.stdout + rendered.stderr)
+            page = RENDER.lxml.html.parse(str(root / "docs" / "posts" / slug / "index.html"))
+            body = page.xpath('//div[@class="article-body"]')[0]
+            self.assertTrue(body.xpath('.//a[@href=$url]', url=podcast_url))
+            self.assertFalse(body.xpath(".//iframe"))
+            classes = {name for value in body.xpath(".//@class") for name in value.split()}
+            self.assertNotIn("media-embed", classes)
+
+            validated = subprocess.run(
+                [sys.executable, "scripts/validate-mirror.py", "--offline", "--no-report"],
+                cwd=root, capture_output=True, text=True, timeout=60,
+            )
+            self.assertEqual(validated.returncode, 0, validated.stdout + validated.stderr)
 
 
 class RenderSiteOpenGraphTests(unittest.TestCase):
