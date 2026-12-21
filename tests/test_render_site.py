@@ -210,6 +210,9 @@ class ArticleReferenceTests(unittest.TestCase):
                     self.assertIn(escaped, markdown)
                     self.assertEqual(VALIDATOR.article_markdown_hrefs(markdown), [url])
                     self.assert_sheet_links(source, markdown.replace(escaped, url), markdown=True, expected_error="outbound links differ")
+                    if suffix == "rock&copy;":
+                        malformed = markdown.replace("&amp;copy;", "&ampcopy;")
+                        self.assert_sheet_links(source, malformed, markdown=True, expected_error="outbound links differ")
 
     def test_inconsistent_capture_cannot_replace_existing_assets(self):
         post = {"id": 77, "slug": "example", "date": "2026-01-01", "link": self.post["canonical_url"]}

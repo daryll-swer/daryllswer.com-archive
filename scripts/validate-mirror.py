@@ -10,7 +10,7 @@ import argparse
 import datetime as dt
 import email.utils
 import hashlib
-import html as html_lib
+import html.entities
 import importlib.util
 import json
 import re
@@ -307,7 +307,18 @@ def article_markdown_hrefs(markdown: str) -> list[str]:
     # Unlike HTML, Markdown only recognises complete character references.
     # Decode once, including inside angle-delimited link destinations.
     reference = re.compile(r"&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]*);")
-    return [reference.sub(lambda match: html_lib.unescape(match[0]), url) for url in result]
+
+    def decode_reference(match):
+        name = match[0][1:]
+        if not name.startswith("#"):
+            # Do not decode a known prefix of an unknown name (e.g. &ampcopy;).
+            return html.entities.html5.get(name, match[0])
+        codepoint = int(name[2:-1], 16) if name[1] in "xX" else int(name[1:-1])
+        if not 0 < codepoint <= 0x10FFFF or 0xD800 <= codepoint <= 0xDFFF:
+            return "\ufffd"
+        return chr(codepoint)
+
+    return [reference.sub(decode_reference, url) for url in result]
 
 
 def validate_json_schema(data: object, schema: object, path: str, errors: list[str]) -> bool:
