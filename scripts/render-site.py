@@ -17,6 +17,7 @@ from pathlib import Path
 from font_assets import FONT_BODY_STACK, FONT_HEADING_STACK, copy_font_assets, font_face_css
 from html_sanitizer import sanitize_article_html
 from rights_policy import html_notice_count, resolve_rights, rights_notice_html
+from sheet_links import SHEET_PAGES_HREF, SHEET_SLUG, is_sheet_source_url
 from sheet_workbook import render_workbook_page
 from sheet_pages import refresh_sheet_pages
 from wordpress_palette import wordpress_palette_css
@@ -31,8 +32,6 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs"
 PAGES_BASE_URL = "https://daryll-swer.github.io/daryllswer.com-archive/"
 ARCHIVE_HOME_TITLE = "daryllswer.com – Archive"
-SHEET_SLUG = "as141253-ipv6-architecture-example"
-SHEET_SOURCE_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ32t5C9BW-rV36gUo93uYcLw9GMPqg7BMks8u17dlLhWmIUzIdCe4iexLBQKdnDwykAom929K2dTxR/pubhtml"
 LOCALISABLE_HOSTS = {"www.daryllswer.com", "daryllswer.com"}
 TRACKING_QUERY_KEYS = {"fbclid", "gclid", "mc_cid", "mc_eid"}
 TEXT_FRAGMENT_PREFIX = ":~:text="
@@ -353,8 +352,8 @@ def rewrite_links(root, current_post: dict, canonical_to_slug: dict[str, str], e
             continue
         joined = urllib.parse.urljoin(current_base, href)
         joined_key = joined.rstrip("/")
-        if joined_key == SHEET_SOURCE_URL.rstrip("/"):
-            anchor.set("href", f"../../sheets/{SHEET_SLUG}/visual.html")
+        if is_sheet_source_url(joined):
+            anchor.set("href", SHEET_PAGES_HREF)
             anchor.attrib.pop("target", None)
             anchor.attrib.pop("rel", None)
             continue
@@ -874,6 +873,7 @@ def render_feed(posts: list[dict], metadata_by_slug: dict[str, dict], canonical_
         bundle = ROOT / post["bundle_path"]
         body = absolute_feed_body(article_body_html(post, canonical_to_slug, metadata.get("rights")), post["slug"])
         excerpt = post_excerpt(bundle, metadata)
+        author = (metadata.get("author") or {}).get("name")
         url = PAGES_BASE_URL + f"posts/{post['slug']}/"
         lines.extend([
             "    <item>",
@@ -881,7 +881,7 @@ def render_feed(posts: list[dict], metadata_by_slug: dict[str, dict], canonical_
             f"      <link>{html_escape(url)}</link>",
             f"      <guid isPermaLink=\"false\">urn:daryllswer-com-archive:wordpress-post:{int(post['id'])}</guid>",
             f"      <pubDate>{html_escape(feed_pub_date(post.get('published')))}</pubDate>",
-            "      <dc:creator>Daryll Swer</dc:creator>",
+            *([f"      <dc:creator>{html_escape(author)}</dc:creator>"] if author else []),
             f"      <description>{html_escape(excerpt)}</description>",
             *[f"      <category>{html_escape(category.get('name', ''))}</category>" for category in metadata.get("categories") or [] if category.get("name")],
             f"      <content:encoded>{rss_cdata(body)}</content:encoded>",

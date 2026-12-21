@@ -33,6 +33,7 @@ DRIFT = load_script("archive_seo_drift", "check-canonical-drift.py")
 MONITOR = load_script("archive_seo_monitor", "external_source_monitor.py")
 RENDER = load_script("archive_seo_render", "render-site.py")
 MANAGE = load_script("archive_seo_manage", "manage-archive-seo.py")
+VALIDATOR = load_script("archive_seo_validator", "validate-mirror.py")
 
 
 class FakeResponse:
@@ -225,27 +226,7 @@ class ArchiveSeoTests(unittest.TestCase):
                 DRIFT.STATUS_PATH = old_path
                 sys.argv = old_argv
 
-    def test_generated_normal_seo_metadata_and_local_snapshot_urls(self):
-        homepage = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
-        self.assertNotIn('<meta name="robots" content="index,follow">', homepage)
-        self.assertIn('<meta name="google-site-verification" content="xEHOYZuv2ksSHn7MsBoCv9bkRPlwSFgyGoMtcn6lQIY">', homepage)
-        self.assertEqual(homepage.count("google-site-verification"), 1)
-        article = (ROOT / "docs" / "posts" / "bgp-router-id-structuring-in-ipv6-native-networks" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('<meta name="robots" content="noindex,follow">', article)
-        self.assertNotIn("google-site-verification", article)
-        snapshot = next((ROOT / "docs" / "sheets" / "as141253-ipv6-architecture-example" / "html").glob("*.html"))
-        snapshot_html = snapshot.read_text(encoding="utf-8")
-        self.assertIn('<meta name="robots" content="noindex,nofollow">', snapshot_html)
-        self.assertIn('https://daryll-swer.github.io/daryllswer.com-archive/sheets/', snapshot_html)
-        self.assertNotIn('<meta property="og:url" content="https://docs.google.com/', snapshot_html)
-        self.assertNotIn('http-equiv="refresh"', snapshot_html.lower())
-        self.assertIn("http-equiv=\"Content-Security-Policy\"", snapshot_html)
-        self.assertIn("script-src 'none'", snapshot_html)
-
     def test_normal_sitemap_is_parseable_and_robots_copy_is_cleaned_not_generated(self):
-        sitemap = (ROOT / "docs" / "sitemap.xml").read_text(encoding="utf-8")
-        self.assertEqual(sitemap.count("<loc>"), 1)
-        self.assertIn("https://daryll-swer.github.io/daryllswer.com-archive/", sitemap)
         self.assertFalse(hasattr(RENDER, "render_robots"))
         with tempfile.TemporaryDirectory() as directory:
             old_out = RENDER.OUT
@@ -253,13 +234,16 @@ class ArchiveSeoTests(unittest.TestCase):
                 RENDER.OUT = Path(directory) / "docs"
                 RENDER.OUT.mkdir()
                 (RENDER.OUT / "robots.txt").write_text("stale", encoding="utf-8")
+                (RENDER.OUT / "feed.xml").write_text("stale", encoding="utf-8")
                 RENDER.clean_generated_site()
                 self.assertFalse((RENDER.OUT / "robots.txt").exists())
                 RENDER.render_sitemap([], {}, {"seo_state": "source_primary"})
+                locations = ET.parse(RENDER.OUT / "sitemap.xml").findall(".//{*}loc")
+                self.assertEqual([loc.text for loc in locations], [RENDER.PAGES_BASE_URL])
+                self.assertFalse((RENDER.OUT / "feed.xml").exists())
                 self.assertFalse((RENDER.OUT / "robots.txt").exists())
             finally:
                 RENDER.OUT = old_out
-        self.assertFalse((ROOT / "docs" / "feed.xml").exists())
 
     def test_rendered_seo_across_source_freeze_states(self):
         base = "https://daryll-swer.github.io/daryllswer.com-archive/"
@@ -285,7 +269,7 @@ class ArchiveSeoTests(unittest.TestCase):
             original = rights["original_article_url"]
             notices = document.xpath(".//blockquote[.//a[@href=$original]]", original=original)
             self.assertEqual(len(notices), 1)
-            self.assertIn(rights["publisher"], notices[0].xpath(".//a[@href=$original]/text()", original=original))
+            self.assertIn(rights["publisher"], notices[0].xpath("string(.//a[@href=$original])", original=original))
             self.assertIn(f"{rights['rights_holder']}. All rights reserved.", notices[0].text_content())
 
         with tempfile.TemporaryDirectory() as directory:
@@ -361,6 +345,13 @@ class ArchiveSeoTests(unittest.TestCase):
                                 self.assertEqual(metadata, normal_heads[route])
                             self.assertEqual(metadata["canonical"], [base + route])
                             self.assertEqual(head.xpath("meta[@property='og:url']/@content"), [base + route])
+                            verification = head.xpath("meta[@name='google-site-verification']/@content")
+                            self.assertEqual(verification, [] if route else ["xEHOYZuv2ksSHn7MsBoCv9bkRPlwSFgyGoMtcn6lQIY"])
+                            if route in snapshots:
+                                self.assertNotIn('http-equiv="refresh"', (output / path).read_text(encoding="utf-8").lower())
+                                csp = head.xpath("meta[@http-equiv='Content-Security-Policy']/@content")
+                                self.assertEqual(len(csp), 1)
+                                self.assertIn("script-src 'none'", csp[0])
                             robots = [] if route in eligible_routes else ["noindex,nofollow" if route in snapshots else "noindex,follow"]
                             self.assertEqual(head.xpath("meta[@name='robots']/@content"), robots)
                             self.assertEqual(
@@ -402,7 +393,7 @@ class ArchiveSeoTests(unittest.TestCase):
             (bundle / "source").mkdir(parents=True)
             (bundle / "source" / "rendered-article.html").write_text('<p onclick="x">Body <a href="../other/">local</a><a href="javascript:alert(1)">unsafe</a><img src="assets/image.png" onerror="x"></p><script>top.location="https://evil.test"</script>', encoding="utf-8")
             (bundle / "index.md").write_text("# Example\n\nExcerpt text.", encoding="utf-8")
-            metadata = {"categories": [{"name": "Networking"}], "excerpt": "Excerpt text."}
+            metadata = {"categories": [{"name": "Networking"}], "excerpt": "Excerpt text.", "author": {"name": "Guest & Co"}}
             (bundle / "metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
             post = {"id": 77, "slug": "example", "title": "Example", "canonical_url": "https://www.daryllswer.com/example/", "published": "2026-01-01T00:00:00+00:00", "modified": "2026-01-02T00:00:00+00:00", "bundle_path": "content/posts/2026-01-01-example"}
             old_root, old_out = RENDER.ROOT, RENDER.OUT
@@ -417,6 +408,7 @@ class ArchiveSeoTests(unittest.TestCase):
                 self.assertIsNotNone(item)
                 self.assertEqual(item.findtext("guid"), "urn:daryllswer-com-archive:wordpress-post:77")
                 self.assertEqual(item.find("guid").get("isPermaLink"), "false")
+                self.assertEqual(item.findtext("{http://purl.org/dc/elements/1.1/}creator"), "Guest & Co")
                 body = item.find("{http://purl.org/rss/1.0/modules/content/}encoded").text or ""
                 self.assertNotIn('href="../', body)
                 self.assertNotIn("javascript:", body)
@@ -429,20 +421,35 @@ class ArchiveSeoTests(unittest.TestCase):
             finally:
                 RENDER.ROOT, RENDER.OUT = old_root, old_out
 
+    def test_feed_distinguishes_editorial_text_from_wordpress_boilerplate(self):
+        self.assertFalse(VALIDATOR.has_feed_chrome("<p>The route appeared first on the core router.</p>"))
+        self.assertFalse(VALIDATOR.has_feed_chrome("<p>The post about BGP appeared first on our engineering blog.</p>"))
+        self.assertTrue(VALIDATOR.has_feed_chrome(
+            '<p>The post <a href="https://example.org/post/">Title</a> appeared first on '
+            '<a href="https://example.org/">Example</a>.</p>'
+        ))
+        self.assertTrue(VALIDATOR.has_feed_chrome("<comments>url</comments>"))
+
     def test_archive_discovery_excludes_healthy_external_repost_from_sitemap_and_feed(self):
-        archive = json.loads((ROOT / "archive-manifest.json").read_text(encoding="utf-8"))
-        posts = archive["posts"]
-        metadata = {
-            post["slug"]: json.loads((ROOT / post["bundle_path"] / "metadata.json").read_text(encoding="utf-8"))
-            for post in posts
+        # Exercise the policy even after the repost ages out of RSS or is retired.
+        rights = json.loads((ROOT / "tests/fixtures/repost-rights.json").read_bytes())["5324"]
+        post = {
+            "id": 5324, "title": "Repost", "slug": "repost", "bundle_path": "content/posts/2026-06-04-repost",
+            "canonical_url": "https://www.daryllswer.com/repost/", "published": "2026-06-04T12:00:00",
         }
-        canonical_map = RENDER.canonical_post_route_map(posts)
+        posts = [post]
+        metadata = {"repost": {"rights": rights, "excerpt": "Repost"}}
+        route = RENDER.PAGES_BASE_URL + "posts/repost/"
         status = {
             "seo_state": "archive_discovery",
             "seo_activated_at": "2026-08-01T00:00:00Z",
             "external_sources": {"5324": {"state": "healthy", "promotion_blocked": False}},
         }
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory() as directory, mock.patch.object(RENDER, "ROOT", Path(directory)):
+            source = RENDER.ROOT / post["bundle_path"] / "source"
+            source.mkdir(parents=True)
+            (source / "rendered-article.html").write_text("<p>Repost text</p>", encoding="utf-8")
+            canonical_map = RENDER.canonical_post_route_map(posts)
             old_out = RENDER.OUT
             try:
                 RENDER.OUT = Path(directory) / "docs"
@@ -450,10 +457,7 @@ class ArchiveSeoTests(unittest.TestCase):
                 RENDER.render_feed(posts, metadata, canonical_map, status)
                 sitemap = ET.fromstring((RENDER.OUT / "sitemap.xml").read_bytes())
                 locations = [item.findtext("{http://www.sitemaps.org/schemas/sitemap/0.9}loc") for item in sitemap]
-                self.assertNotIn(
-                    "https://daryll-swer.github.io/daryllswer.com-archive/posts/bgp-router-id-structuring-in-ipv6-native-networks/",
-                    locations,
-                )
+                self.assertNotIn(route, locations)
                 self.assertIn("https://daryll-swer.github.io/daryllswer.com-archive/sheets/as141253-ipv6-architecture-example/", locations)
                 feed = ET.fromstring((RENDER.OUT / "feed.xml").read_bytes())
                 ids = {item.findtext("guid") for item in feed.findall("channel/item")}
@@ -465,14 +469,16 @@ class ArchiveSeoTests(unittest.TestCase):
                 )
                 status["external_sources"]["5324"]["state"] = "frozen_source"
                 RENDER.render_sitemap(posts, metadata, status)
+                self.assertIn(route, [loc.text for loc in ET.parse(RENDER.OUT / "sitemap.xml").findall(".//{*}loc")])
                 RENDER.render_feed(posts, metadata, canonical_map, status)
                 feed = ET.fromstring((RENDER.OUT / "feed.xml").read_bytes())
                 bgp = next(
                     item for item in feed.findall("channel/item")
                     if item.findtext("guid") == "urn:daryllswer-com-archive:wordpress-post:5324"
                 )
+                self.assertIsNone(bgp.find("{http://purl.org/dc/elements/1.1/}creator"))
                 body = bgp.find("{http://purl.org/rss/1.0/modules/content/}encoded").text or ""
-                self.assertIn("https://www.swernetworks.com/blog/bgp-router-id-structuring-in-ipv6-native-networks/", body)
+                self.assertIn(rights["original_article_url"], body)
                 self.assertIn("Swer Networks", body)
             finally:
                 RENDER.OUT = old_out

@@ -101,6 +101,11 @@ class SourceHealthTests(unittest.TestCase):
         self.assertTrue(opener.open.call_args_list[1].args[0].full_url.endswith("&page=2"))
 
         invalid = [post(1), post(True)]
+        for incomplete in ({}, {"rendered": ""}, {"rendered": "   "}):
+            with self.subTest(content=incomplete):
+                with self.assertRaises(DRIFT.SourceObservationError) as error:
+                    DRIFT._validate_post_objects([{**post(1), "content": incomplete}])
+                self.assertFalse(error.exception.countable)
         opener = mock.Mock()
         opener.open.return_value = Response(invalid, 2, 1)
         with mock.patch.object(DRIFT, "NO_REDIRECT_OPENER", opener):

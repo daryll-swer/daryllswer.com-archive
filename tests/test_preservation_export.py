@@ -249,7 +249,15 @@ class PreservationExportTests(unittest.TestCase):
             timeout=120,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("validation errors=0 warnings=0", result.stdout)
+        # A valid archive can carry advisories (for example, a post without
+        # a featured image). Restoration must introduce no new diagnostics.
+        baseline = subprocess.run(
+            [sys.executable, "-c", bootstrap, str(source / "scripts/validate-mirror.py")],
+            cwd=source, check=True, capture_output=True, text=True, timeout=120,
+        )
+        self.assertIn("validation errors=0 ", result.stdout)
+        self.assertEqual(result.stdout, baseline.stdout)
+        self.assertEqual(result.stderr, baseline.stderr)
 
     def test_fresh_restore_serves_routes_and_assets_with_external_network_blocked(self) -> None:
         self.write("docs/posts/example/index.html", b"reader route\n")

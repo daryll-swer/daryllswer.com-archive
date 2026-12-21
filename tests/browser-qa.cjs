@@ -8,13 +8,14 @@ const base = (process.env.ARCHIVE_BASE_URL || 'http://127.0.0.1:4173/').replace(
 const root = path.resolve(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'archive-manifest.json'), 'utf8'));
 const posts = manifest.posts;
-const ds = posts.find((post) => post.id !== 5324);
-const sn = posts.find((post) => post.id === 5324);
-if (!ds || !sn) throw new Error('Could not identify representative DS and Swer Networks posts');
+const registry = JSON.parse(fs.readFileSync(path.join(root, 'content/rights-registry.json'), 'utf8'));
+// Prefer one article of each kind, but keep testing ordinary posts after a repost retires.
+const ordinary = posts.find((post) => !registry[post.id]);
+const repost = posts.find((post) => registry[post.id]?.external_fallback);
+const samples = [...new Set([ordinary, repost, ...posts].filter(Boolean))].slice(0, 2);
 const routes = [
   '/',
-  `/posts/${ds.slug}/`,
-  `/posts/${sn.slug}/`,
+  ...samples.map((post) => `/posts/${post.slug}/`),
   '/sheets/as141253-ipv6-architecture-example/',
   '/sheets/as141253-ipv6-architecture-example/visual.html',
 ];
@@ -72,7 +73,10 @@ async function checkLayout(page, route, width, failures) {
 }
 
 async function checkReservedLabelReadability(page, route, width, failures) {
-  const result = await page.locator('.reserved-group > summary .reserved-label').evaluateAll((labels) => labels.map((label) => {
+  const result = await page.locator('[data-reserved-group]').evaluateAll((groups) => groups.map((group) => {
+    const labels = group.querySelectorAll(':scope > summary .reserved-label');
+    if (labels.length !== 1) return { missingOrDuplicate: true };
+    const label = labels[0];
     const rect = label.getBoundingClientRect();
     const style = getComputedStyle(label);
     const lineHeight = Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) * 1.2;
@@ -82,8 +86,8 @@ async function checkReservedLabelReadability(page, route, width, failures) {
       lines: rect.height / lineHeight,
     };
   }));
-  const unreadable = result.filter((label) => label.width < 64 || label.lines > 4.25);
-  if (result.length !== 13 || unreadable.length) {
+  const unreadable = result.filter((label) => !label.text || label.width < 64 || label.lines > 4.25);
+  if (unreadable.length) {
     failures.push(`${route} @ ${width}: reserved labels are missing or compressed ${JSON.stringify({ count: result.length, unreadable })}`);
   }
 }
@@ -221,7 +225,11 @@ async function main() {
           html: node.outerHTML,
           prefix: node.querySelector('.prefix-chip code')?.textContent?.trim() || '',
         })));
-        if (!singletonBefore.length) failures.push(`${route}: expected reserved singleton cards but found none`);
+        if (singletonBefore.length !== await page.locator('[data-reserved-leaf]').count()
+            || singletonBefore.some((card) => !card.prefix)
+            || await page.locator('[data-reserved-singleton-grid]:not(:has([data-reserved-leaf]))').count()) {
+          failures.push(`${route}: missing or misplaced reserved singleton cards`);
+        }
         const summary = page.locator('details > summary').first();
         const initial = await summary.evaluate((node) => node.parentElement.open);
         await summary.focus();

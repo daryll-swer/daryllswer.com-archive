@@ -2,10 +2,10 @@
 
 ## Current Objective
 
-Allow canonical article edits to remove optional embeds without blocking
-publication. Then verify the next normal canonical and private backup runs.
-Dependabot setup, the backup-template alignment and the superseded Pages fix
-are complete.
+Validate the mirror against the verified source for each revision. Correct
+the podcast test and workbook reference check, and audit the public codebase
+for other assumptions about changing articles. Keep safety, integrity,
+rights, recovery and publication rules intact.
 
 ## Work and Completion Gates
 
@@ -24,10 +24,15 @@ are complete.
    Keep all merges manual.
 5. Complete: verified both rewritten main histories and the private snapshot
    bound to public `3ed9643`. Older GitHub-managed refs were left unchanged.
-6. Pending: verify the validator fix through CI and Pages on its exact release
-   revision. At the next normal canonical run, confirm the source edit reaches
-   the published IPv6 guide. Verify the next normal backup separately and
-   continue collecting canonical timings. Do not dispatch either workflow.
+6. The canonical update reached `ce1ca04`. Its Pages build failed on a test
+   tied to an obsolete link. Reproduced on the same revision.
+7. Complete locally: audit capture, conversion, rendering, validation,
+   tests, workflows and preservation. Check variable content against each
+   capture, keep policy fixed and test broken conversions separately.
+8. Release gate: require independent review, green PR checks and the exact
+   merged revision's CI and Pages deployment. Verify the published guide
+   against its saved links and check both sheet routes. Record the result
+   on the release PR, not in an extra deployment. No workflow dispatch.
 
 ## Owner Follow-ups
 
@@ -41,10 +46,9 @@ are complete.
 
 ## Constraints
 
-Preserve rights, article/media bytes, source-first SEO, atomic reconciliation,
+Preserve rights, source and media bytes, source-first SEO, atomic reconciliation,
 source-freeze safeguards, schedules and permissions. No payment method, paid
-capacity, history rewrite or accelerated backup retries. Private changes are
-limited to Dependabot settings, its configuration and operating guidance.
+capacity, history rewrite or accelerated backup retries. No private changes.
 Keep the backup workflow, tooling pin, guard and schedule unchanged.
 Historical approvals are evidence, not permission for a new consequential action.
 

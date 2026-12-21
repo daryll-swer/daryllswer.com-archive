@@ -49,7 +49,12 @@ class MonitoringIntegrityIntegrationTests(unittest.TestCase):
         self.status_path = self.root / "archive-status.json"
         self.report_path = self.root / "docs" / "CANONICAL_DRIFT.md"
         self.manifest = json.loads((self.root / "archive-manifest.json").read_text(encoding="utf-8"))
-        self.original_status = json.loads(self.status_path.read_text(encoding="utf-8"))
+        # Model the first healthy observation even if the checkout is already
+        # frozen or awaiting confirmation. Preserve its rendered SEO mode.
+        status = json.loads(self.status_path.read_bytes())
+        DRIFT.reset_failure(status, "2026-11-01T00:00:00Z")
+        status["retirement_candidates"] = []
+        self.status_path.write_text(json.dumps(status), encoding="utf-8")
         self.configure_drift()
 
     def configure_drift(self) -> None:
@@ -111,10 +116,6 @@ class MonitoringIntegrityIntegrationTests(unittest.TestCase):
     def test_offline_validator_accepts_pending_candidate_without_source_requests(self) -> None:
         missing = self.manifest["posts"][0]
         action_path = Path(self.temporary.name) / "single-missing-plan.json"
-        plan = self.run_monitor(self.summaries({missing["id"]}), action_path)
-        self.assertEqual(plan["action"], "none")
-        self.assertEqual(json.loads(self.status_path.read_text())["retirement_candidates"][0]["confirmation_count"], 1)
-
         snapshot_scripts = str(self.root / "scripts")
         sys.path.insert(0, snapshot_scripts)
         try:
@@ -130,16 +131,24 @@ class MonitoringIntegrityIntegrationTests(unittest.TestCase):
             mock.patch.object(validator, "paginated_live_posts", side_effect=AssertionError("source REST requested")),
             mock.patch.object(validator, "sitemap_urls", side_effect=AssertionError("source sitemap requested")),
             mock.patch("urllib.request.urlopen", side_effect=AssertionError("source network requested")),
-            contextlib.redirect_stdout(io.StringIO()) as output,
         ):
-            self.assertEqual(validator.main(["--offline", "--no-report"]), 0)
-        self.assertIn("validation errors=0 warnings=0", output.getvalue())
+            def diagnostics():
+                with contextlib.redirect_stdout(io.StringIO()) as output, contextlib.redirect_stderr(io.StringIO()) as errors:
+                    self.assertEqual(validator.main(["--offline", "--no-report"]), 0, errors.getvalue())
+                return output.getvalue(), errors.getvalue()
+
+            baseline = diagnostics()
+            plan = self.run_monitor(self.summaries({missing["id"]}), action_path)
+            self.assertEqual(plan["action"], "none")
+            self.assertEqual(json.loads(self.status_path.read_text())["retirement_candidates"][0]["confirmation_count"], 1)
+            self.assertEqual(diagnostics(), baseline)
 
     def test_unknown_multi_post_anomaly_has_no_action_and_persists_monitoring_evidence(self) -> None:
-        first, second = self.manifest["posts"][:2]
-        missing_ids = {first["id"], second["id"]}
+        missing = self.manifest["posts"][:2]
+        missing_ids = {post["id"] for post in missing}
         action_path = Path(self.temporary.name) / "multi-missing-plan.json"
-        new_ids = {9_000_001, 9_000_002}
+        last_id = max(post["id"] for post in self.manifest["posts"])
+        new_ids = {last_id + 1, last_id + 2}
         unknown_posts = [
             {
                 "id": post_id,
@@ -164,12 +173,12 @@ class MonitoringIntegrityIntegrationTests(unittest.TestCase):
         self.assertIsNone(plan["retirement"]["endpoint_evidence"])
         self.endpoint_check.assert_not_called()
         self.assertEqual(status["state"], "healthy")
-        self.assertEqual(len(status["last_live_post_summaries"]), len(self.manifest["posts"]))
+        expected_count = len(self.manifest["posts"]) - len(missing_ids) + len(new_ids)
+        self.assertEqual(len(status["last_live_post_summaries"]), expected_count)
         self.assertTrue(new_ids.issubset({item["id"] for item in status["last_live_post_summaries"]}))
         self.assertTrue(status["last_drift_hash"])
-        self.assertIn("Missing/unlisted canonical URLs: 2", report)
-        self.assertIn(first["canonical_url"].rstrip("/"), report)
-        self.assertIn(second["canonical_url"].rstrip("/"), report)
+        self.assertIn(f"Missing/unlisted canonical URLs: {len(missing_ids)}", report)
+        self.assertTrue(all(post["canonical_url"].rstrip("/") in report for post in missing))
         self.assertTrue(all(item["canonical_url"].rstrip("/") in report for item in unknown_posts))
 
 

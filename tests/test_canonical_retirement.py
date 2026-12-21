@@ -92,7 +92,7 @@ class CanonicalRetirementTests(unittest.TestCase):
         registry_path.write_text("{}", encoding="utf-8")
 
     def write_swer_rights_registry(self):
-        registry = json.loads((ROOT / "content" / "rights-registry.json").read_text(encoding="utf-8"))
+        registry = json.loads((ROOT / "tests/fixtures/repost-rights.json").read_bytes())
         registry_path = self.root / "content" / "rights-registry.json"
         registry_path.parent.mkdir(parents=True, exist_ok=True)
         registry_path.write_text(json.dumps(registry), encoding="utf-8")
