@@ -1,10 +1,14 @@
 import csv
 import hashlib
+import importlib.util
 import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+from lxml import html
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,9 +17,39 @@ if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
 from sheet_pages import refresh_sheet_pages
+from ipv6_visual_options import full_hierarchy_section
+
+spec = importlib.util.spec_from_file_location("sheet_validator", SCRIPTS / "validate-mirror.py")
+VALIDATOR = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(VALIDATOR)
 
 
 class SheetPagesTests(unittest.TestCase):
+    def test_reservations_follow_the_current_tree_including_reserved_parents(self):
+        def reserved(index):
+            return {"prefix": f"2001:db8:{index}::/48", "prefix_length": 48, "label": "Reserved"}
+
+        def validate(tree, document):
+            errors = []
+            with mock.patch.object(VALIDATOR, "load_json", return_value=tree):
+                VALIDATOR.validate_reserved_group_shapes(document, "fixture", errors)
+            return errors
+
+        for count in (0, 1, 2, 3):
+            with self.subTest(count=count):
+                parent = {"prefix": "2001:db8::/40", "label": "Reserved",
+                          "children": [reserved(i) for i in range(1, count + 1)]}
+                tree = {"prefix": "2001:db8::/32", "children": [parent]}
+                document = html.fromstring(full_hierarchy_section(tree))
+                self.assertCountEqual(document.xpath(".//code/text()"),
+                                      [tree["prefix"], parent["prefix"], *(n["prefix"] for n in parent["children"])])
+                self.assertEqual(validate(tree, document), [])
+                groups = document.xpath(".//*[@data-reserved-group]")
+                self.assertEqual(len(groups), int(count > 1))
+                if groups:
+                    groups[0].drop_tree()
+                    self.assertTrue(validate(tree, document))
+
     def test_refresh_is_offline_deterministic_and_updates_only_html_metadata(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

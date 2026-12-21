@@ -1114,7 +1114,7 @@ add action=add-src-to-address-list address-list=ddos-attackers address-list-time
 
 ### IPv6 Firewall
 
-I have now added a rule in the raw table to drop**header 0, 43** as per [this](https://theinternetprotocolblog.wordpress.com/2020/11/28/ipv6-security-best-practices/), now the linked article also suggests dropping **header 60**, but I decided to **not** drop header 60 for reasons stated in the re-tweet [here](https://twitter.com/DaryllSwer/status/1485577760483733505) – Please note, this only works in **ROS v7.4** **onwards** as there is a [bug that was fixed](https://forum.mikrotik.com/viewtopic.php?p=947248#p947248:~:text=*)%20firewall%20%2D%20fixed%20IPv6/Firewall/RAW%20functionality%3B) in that version and going forward.
+I have now added a rule in the raw table to drop**header 0, 43** as per [this](https://theinternetprotocolblog.wordpress.com/2020/11/28/ipv6-security-best-practices/), now the linked article also suggests dropping **header 60**, but I decided to **not** drop header 60 for reasons stated in the re-tweet [here](https://twitter.com/DaryllSwer/status/1485577760483733505) – Please note, this only works in **ROS v7.4** **onwards** as there is a [bug that was fixed](<https://forum.mikrotik.com/viewtopic.php?p=947248#p947248:~:text=*)%20firewall%20%2D%20fixed%20IPv6/Firewall/RAW%20functionality%3B>) in that version and going forward.
 
 I have now also removed the forward rules completely to improve performance and moved them to the raw table.
 

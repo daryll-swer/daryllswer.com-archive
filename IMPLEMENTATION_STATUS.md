@@ -1,5 +1,43 @@
 # Current Implementation Status
 
+## Source-Driven Validation Audit
+
+- The [21 December sync](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/50780068121)
+  committed `ce1ca04`. The [Pages build](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/50780286332)
+  failed before deployment. Reproduced the test expecting a former episode
+  URL in the changed guide. Controlled examples now cover changed, repeated
+  and absent links, removed players and safe fallbacks. The current archive
+  is rendered and validated separately.
+- Reviewed WordPress ingestion, drift, atomic sync, media, rights, Markdown,
+  sanitisation, navigation, workbook generation, SEO, RSS, sitemaps, schemas,
+  browser and regression tests, Make targets, Actions and preservation tools.
+  Sheet conversions now follow eligible references per article, not a slug.
+  A truncated capture previously passed offline checks. Stored-file checksums
+  now bind source and Markdown. Check article identity and agreement between
+  REST and public HTML (including images) before replacement, then check external links and
+  embed fallbacks against the capture. Blank or inconsistent bodies block
+  updates. A theme change may require reviewing the body boundary.
+- Reproduced a truncated Markdown destination containing an unmatched
+  closing parenthesis in the Edge Router guide. Re-conversion from the
+  saved fragment added only the two URL delimiters and updated the Markdown
+  checksum. Repeat conversion was identical. No source, asset or Pages
+  reader bytes changed.
+- Removed inventory assumptions from browser samples, reservation groups,
+  monitoring, restore diagnostics and SEO tests. Compare hierarchy parents
+  and exact range membership. RSS uses recorded bylines and verifies ordered
+  items. Quoted upload URLs and ordinary prose are not network references
+  or WordPress footers.
+- Retained the registered sheet mapping, ownership gate for archived ID
+  `5324`, documented source-sitemap exception, ten-item RSS limit, safety
+  filters, byte preservation, freeze, retirement and deployment safeguards.
+  Fixed example IDs and URLs in isolated fixtures are not live requirements.
+- Local rehearsal: five routes at eight widths in headless Chrome, including
+  keyboard, print, enlarged text and no-script checks. A disposable frozen
+  archive with the repost retired rendered 18 readers and passed offline
+  validation. No live freeze, retirement or manual backup. Public release
+  evidence belongs on the release PR. Private runner availability remains
+  separate and unverified by this audit.
+
 ## Source Embed Removal
 
 - The [14 December scheduled canonical run](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/49367111920)

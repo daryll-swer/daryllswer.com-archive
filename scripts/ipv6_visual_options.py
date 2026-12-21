@@ -223,7 +223,8 @@ def grouped_reserved_children(children: list[dict]) -> tuple[list[dict], list[li
     groups: list[list[dict]] = []
     group_index: dict[tuple[int, str, str], int] = {}
     for child in children:
-        if not is_reserved_node(child):
+        # A reservation with descendants still needs its own expandable branch.
+        if child.get("children") or not is_reserved_node(child):
             visible_children.append(child)
             continue
         key = (int(child.get("prefix_length") or 0), label_for(child), notes_for(child))

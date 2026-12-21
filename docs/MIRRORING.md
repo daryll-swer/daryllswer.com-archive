@@ -410,16 +410,31 @@ links by default. Do not download or commit them unless the owner explicitly
 approves mirroring that exact artefact and its provenance/licensing status is
 recorded.
 
-Unsupported embeds such as podcast iframes are converted to durable Markdown
-links in `content/posts/.../index.md`. The generated GitHub Pages site keeps a
-styled embed wrapper with a fallback outbound link, so readers do not see raw
-HTML in the repository view.
+An ordinary podcast link follows the source destination. If the author
+removes the player or the link, do not restore it. When the source supplies
+an iframe, Markdown uses a link and Pages provides a sanitised fallback
+for supported URLs. Never require a particular episode, provider or player.
 
-The AS141253 Google Sheet link in the IPv6 architecture article is rewritten to
-the repository-hosted `data/sheets/as141253-ipv6-architecture-example/visual.html`
-in Markdown and to the generated Pages visual model in HTML. Workbook, CSV,
-ODS, and source snapshots remain linked from the sheet area for audit and
-editing.
+For each article, check the references in its saved, filtered HTML against
+the destinations that each output format supports. A link to the registered
+AS141253 Google Sheet becomes `../../../data/sheets/as141253-ipv6-architecture-example/visual.html`
+in Markdown and `../../sheets/as141253-ipv6-architecture-example/visual.html`
+on Pages. Repeated links count separately. An unrelated sheet remains
+external. Markdown flattens heading and table links to text; Pages retains
+them. The workbook and visual are validated even with no incoming links.
+
+When a source update fails validation, first compare the stored capture,
+checksums and publication output. Reproduce editorial changes in fixtures,
+including the removed case. Do not fix failures by restoring old article
+content, tolerating a partial capture or switching off a safety check.
+
+The synchroniser checks the public page identity and compares its article
+text, image sources and linked destinations with the filtered REST fragment before writing
+the bundle. The validator repeats this check offline. The comparison ignores
+page chrome and normalises email masking for comparison only. An ambiguous
+body boundary, a maintenance response or temporarily inconsistent caches
+block publication. Inspect the two captures and the page structure if the
+discrepancy persists. Agreement cannot detect an omission common to both.
 
 ## Spreadsheet Workbook
 

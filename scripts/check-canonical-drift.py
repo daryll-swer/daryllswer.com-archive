@@ -276,6 +276,8 @@ def _validate_post_objects(posts: list[object]) -> list[dict]:
             nested = post.get(parent)
             if not isinstance(nested, dict) or not isinstance(nested.get("rendered"), str):
                 raise SourceObservationError("invalid_response", f"REST post {post_id} has invalid {parent}.rendered", countable=False)
+        if not post["content"]["rendered"].strip():
+            raise SourceObservationError("invalid_response", f"REST post {post_id} has an empty body", countable=False)
         embedded = post.get("_embedded", {})
         if not isinstance(embedded, dict):
             raise SourceObservationError("invalid_response", f"REST post {post_id} has invalid _embedded object", countable=False)

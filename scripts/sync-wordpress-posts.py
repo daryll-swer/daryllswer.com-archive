@@ -22,6 +22,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from article_evidence import verify_article_capture
 from rights_policy import (
     RIGHTS_FIELDS,
     load_rights_registry as load_policy_rights_registry,
@@ -32,6 +33,7 @@ from rights_policy import (
     sanitise_rest_post,
     sanitise_source_rights_html,
 )
+from sheet_links import SHEET_MARKDOWN_HREF, is_sheet_source_url
 
 try:
     import lxml.html
@@ -63,9 +65,6 @@ OPERATIONAL_TEXT_MARKERS = (
 DONATION_URL_MARKERS = (
     "/donation/",
 )
-ARCHIVE_LINK_REWRITES = {
-    "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ32t5C9BW-rV36gUo93uYcLw9GMPqg7BMks8u17dlLhWmIUzIdCe4iexLBQKdnDwykAom929K2dTxR/pubhtml": "../../../data/sheets/as141253-ipv6-architecture-example/visual.html",
-}
 LOCALISABLE_HOSTS = {"www.daryllswer.com", "daryllswer.com"}
 TRACKING_QUERY_KEYS = {"fbclid", "gclid", "mc_cid", "mc_eid"}
 TEXT_FRAGMENT_PREFIX = ":~:text="
@@ -683,9 +682,8 @@ def rewritten_archive_href(
     current_bundle: Path | None = None,
 ) -> str:
     joined = urllib.parse.urljoin(base_url, href)
-    for source_url, archive_path in ARCHIVE_LINK_REWRITES.items():
-        if joined.rstrip("/") == source_url.rstrip("/"):
-            return archive_path
+    if is_sheet_source_url(joined):
+        return SHEET_MARKDOWN_HREF
     if canonical_to_bundle and current_bundle:
         parsed = urllib.parse.urlsplit(joined)
         target_key = canonical_url_key(joined)
@@ -697,6 +695,24 @@ def rewritten_archive_href(
                 parsed.fragment,
             )
     return urllib.parse.urljoin(base_url, href)
+
+
+def markdown_destination(url: str) -> str:
+    """Preserve literal character references and unmatched parentheses in URLs."""
+    # Markdown decodes semicolon-terminated entities even inside angle brackets.
+    # Leave ordinary query separators alone to avoid churn on repeated syncs.
+    url = re.sub(r"&(?=(?:#\d+|#[xX][\da-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);)", "&amp;", url)
+    depth = 0
+    for char in url:
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth < 0:
+                break
+    if depth or " " in url:
+        return "<" + url.replace("<", "%3C").replace(">", "%3E") + ">"
+    return url
 
 
 def media_lookup_key(url: str | None) -> str:
@@ -795,7 +811,7 @@ class MarkdownConverter:
             if href:
                 if is_same_post_reference_anchor(href, base_url):
                     label = child_label or href
-                    return f"[{label}]({self.reference_links.get(label, '#references')})"
+                    return f"[{label}]({markdown_destination(self.reference_links.get(label, '#references'))})"
                 joined = urllib.parse.urljoin(base_url, href)
                 local_asset = self.asset_map.get(joined) or self.asset_key_map.get(media_lookup_key(joined))
                 if local_asset:
@@ -803,7 +819,8 @@ class MarkdownConverter:
                         return ""
                     return f"[{child_label}]({local_asset})"
                 label = child_label or href
-                return f"[{label}]({rewritten_archive_href(href, base_url, self.canonical_to_bundle, self.current_bundle)})"
+                destination = rewritten_archive_href(href, base_url, self.canonical_to_bundle, self.current_bundle)
+                return f"[{label}]({markdown_destination(destination)})"
             return child_label
         if tag == "img":
             src = urllib.parse.urljoin(base_url, el.get("src") or "")
@@ -838,7 +855,8 @@ class MarkdownConverter:
             src = el.get("src")
             title = (el.get("title") or "Embedded media").strip()
             if src:
-                return f"\n\n> Embedded media: [{title}]({urllib.parse.urljoin(base_url, src)})\n\n"
+                href = rewritten_archive_href(src, base_url)
+                return f"\n\n> Embedded media: [{title}]({markdown_destination(href)})\n\n"
             return ""
         return self.children(el, base_url)
 
@@ -868,6 +886,10 @@ def sync_post(
     canonical_to_bundle: dict[str, str] | None = None,
     rights_registry: dict[str, dict] | None = None,
 ) -> dict:
+    content = post.get("content")
+    rendered_article_raw = content.get("rendered") if isinstance(content, dict) else None
+    if not isinstance(rendered_article_raw, str) or not rendered_article_raw.strip():
+        raise ValueError(f"Post {post['id']}: empty or missing REST article body")
     rights_registry = rights_registry if rights_registry is not None else load_rights_registry()
     bundle = ROOT / "content" / "posts" / date_slug(post)
     previous_metadata_path = bundle / "metadata.json"
@@ -875,14 +897,10 @@ def sync_post(
     source_dir = bundle / "source"
     assets_dir = bundle / "assets"
     inline_dir = assets_dir / "inline"
-    if assets_dir.exists():
-        shutil.rmtree(assets_dir)
-    source_dir.mkdir(parents=True, exist_ok=True)
-    inline_dir.mkdir(parents=True, exist_ok=True)
-
     canonical_body, _ = request(post["link"])
+    if not canonical_body.strip():
+        raise ValueError(f"Post {post['id']}: empty canonical page")
     canonical_html_raw = canonical_body.decode("utf-8", errors="replace")
-    rendered_article_raw = post.get("content", {}).get("rendered", "")
     rights = rights_for_post(post["id"], rights_registry, post["link"])
     canonical_meta = parse_canonical_metadata(canonical_html_raw)
     rendered_article, article_exclusions = sanitise_operational_ctas(rendered_article_raw, full_document=False)
@@ -897,6 +915,7 @@ def sync_post(
         full_document=True,
         rights=rights,
     )
+    verify_article_capture({"id": post["id"], "canonical_url": post["link"]}, rendered_article, canonical_html)
     categories, tags = taxonomy(post)
 
     archived_post = copy.deepcopy(post)
@@ -909,6 +928,10 @@ def sync_post(
     ]
     archived_post["_archive_filters"] = [*article_exclusions, *source_rights_transforms]
 
+    if assets_dir.exists():
+        shutil.rmtree(assets_dir)
+    source_dir.mkdir(parents=True, exist_ok=True)
+    inline_dir.mkdir(parents=True, exist_ok=True)
     write_json(source_dir / "wordpress-post.json", archived_post)
     write_text(source_dir / "rendered-article.html", rendered_article)
     write_text(source_dir / "canonical-page.html", canonical_html)

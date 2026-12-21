@@ -118,6 +118,12 @@ flowchart LR
 ## Rendered Site
 
 - `content/posts/...` and `data/sheets/...` remain the archive source of truth.
+- The current capture determines which references exist. Stored-file hashes
+  bind the filtered article, REST record, canonical page and Markdown to
+  their metadata; the independent raw content fingerprint drives drift.
+  Conversion checks derive their expectations from that revision. Archive
+  policy, not the presence of a particular article, defines the supported
+  sheet mapping, rights rules and allowed HTML.
 - `scripts/render-site.py` generates the public HTML site into `docs/`.
   A validated revision is packaged and published through an explicit GitHub
   Pages artefact workflow, not an implicit branch-push build.
@@ -158,7 +164,8 @@ flowchart LR
   CSV-derived containment hierarchy with native `details`/`summary` controls.
   Every hierarchy disclosure is closed on fresh load: generated hierarchy
   `details` elements must not carry `open`. Reserved sibling groups with two
-  or more exact prefixes are collapsed into count/range summaries; singleton
+  or more exact leaf prefixes are collapsed into count/range summaries;
+  reserved nodes with descendants remain branches. Singleton
   reserved allocations sharing a direct hierarchy parent are static leaves in
   one responsive card grid, after allocated child branches and before
   multi-prefix reserve ranges. Both retain the exact prefix details. A

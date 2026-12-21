@@ -10,6 +10,7 @@ import argparse
 import datetime as dt
 import email.utils
 import hashlib
+import html.entities
 import importlib.util
 import json
 import re
@@ -17,6 +18,7 @@ import sys
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from collections import Counter
 from pathlib import Path
 
 from PIL import Image
@@ -28,7 +30,8 @@ try:
 except Exception as exc:  # pragma: no cover - environment guard
     raise SystemExit("Missing dependency: lxml. Install requirements.txt first.") from exc
 
-from wordpress_palette import WORDPRESS_COLOR_PRESETS
+from article_evidence import verify_article_capture
+from html_sanitizer import DROP_CONTENT_TAGS
 from rights_policy import (
     RIGHTS_FIELDS,
     html_notice_count,
@@ -36,6 +39,8 @@ from rights_policy import (
     resolve_rights,
     validate_rights_record,
 )
+from sheet_links import SHEET_MARKDOWN_HREF, SHEET_PAGES_HREF, is_sheet_source_url
+from wordpress_palette import WORDPRESS_COLOR_PRESETS
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,8 +108,15 @@ ARCHIVE_EXCLUDED_PATTERNS = [
     re.compile(r"You can claim your free 30-day trial using this", re.I),
 ]
 REMOTE_REFERENCE_ANCHOR_PATTERN = re.compile(r"https://www\.daryllswer\.com/[^)\s]+/#(?:h-)?references", re.I)
-WORDPRESS_MEDIA_PATTERN = re.compile(r"https://www\.daryllswer\.com/wp-content/uploads/", re.I)
-GOOGLE_SHEET_PATTERN = re.compile(r"https://docs\.google\.com/spreadsheets/d/e/2PACX-1vQ32t5C9BW-rV36gUo93uYcLw9GMPqg7BMks8u17dlLhWmIUzIdCe4iexLBQKdnDwykAom929K2dTxR/pubhtml", re.I)
+WORDPRESS_MEDIA_PATTERN = re.compile(r"(?:https?:)?//(?:www\.)?daryllswer\.com/wp-content/uploads/", re.I)
+# Recognise the converter's inline link syntax without treating code samples or
+# image destinations as article links. A link label can itself contain an image.
+ARTICLE_MARKDOWN_TOKEN = re.compile(
+    r"^[ \t]*(?:>[ \t]*)*```[^\n]*\n.*?^[ \t]*(?:>[ \t]*)*```[ \t]*$"
+    r"|(?P<ticks>`+)[^\n]*?(?<!`)(?P=ticks)(?!`)"
+    r"|(?P<link>(?<![!\\])\[(?:[^\[\]\n]|\[[^\]\n]*\])*\]\()",
+    re.M | re.S,
+)
 WORDPRESS_COLOUR_CLASS_RE = re.compile(r"^has-[a-z0-9-]+(?:color|background-color|border-color)$")
 FINAL_VISUAL_SCRIPT_MARKERS = (
     "data-final-tree-section",
@@ -181,17 +193,132 @@ def markdown_body(markdown: str) -> str:
     return re.sub(r"\A---\s*\n.*?\n---\s*\n", "", markdown, flags=re.S)
 
 
-def hrefs_from_markdown(markdown: str) -> list[str]:
-    return re.findall(r"\[[^\]]+\]\(([^)]+)\)", markdown)
-
-
 def validate_localisable_markdown_links(post_item: dict, markdown: str, archived_keys: set[str], errors: list[str]) -> None:
-    for href in hrefs_from_markdown(markdown_body(markdown)):
+    for href in article_markdown_hrefs(markdown):
         if not re.match(r"https?://", href):
             continue
         key = canonical_url_key(href)
         if key and key in archived_keys:
             errors.append(f"{post_item['slug']}: Markdown body still links archived canonical post externally: {href}")
+
+
+def article_anchor_hrefs(document, *, markdown: bool = False) -> list[str]:
+    # Markdown emits headings and tables as text; Pages retains their links.
+    excluded = DROP_CONTENT_TAGS
+    if markdown:
+        excluded = excluded | {"code", "h1", "h2", "h3", "h4", "h5", "h6", "table"}
+    # A supplied frame becomes an outbound fallback anchor, never a player.
+    media = {"iframe", "video", "audio", "embed"} if markdown else {"iframe"}
+    hrefs = []
+    for anchor in document.iter("a", *media):
+        href = anchor.get("href" if anchor.tag == "a" else "src")
+        if not href or any(
+            parent.tag in excluded or (
+                markdown and parent.tag == "pre" and "wp-block-verse" not in (parent.get("class") or "").split()
+            )
+            for parent in anchor.iterancestors()
+        ):
+            continue
+        if anchor.tag == "iframe" and not markdown and urllib.parse.urlsplit(href).scheme not in {"http", "https"}:
+            continue
+        hrefs.append(href)
+    return hrefs
+
+
+def validate_article_destinations(
+    post: dict, source_doc, output: str | list[str], errors: list[str], *, markdown: bool = False,
+) -> None:
+    # The stored article fragment has already had operational CTAs removed.
+    base = post["canonical_url"]
+    source = [urllib.parse.urljoin(base, href) for href in article_anchor_hrefs(source_doc, markdown=markdown)]
+    hrefs = article_markdown_hrefs(output) if markdown else output
+    expected = sum(is_sheet_source_url(href) for href in source)
+    target = SHEET_MARKDOWN_HREF if markdown else SHEET_PAGES_HREF
+    actual = hrefs.count(target)
+    remote = any(is_sheet_source_url(urllib.parse.urljoin(base, href)) for href in hrefs)
+    label = "Markdown" if markdown else "GitHub Pages article"
+    if actual != expected or remote:
+        errors.append(
+            f"{post['slug']}: {label} has {actual} archived AS141253 visual links; expected {expected} from source anchors"
+            + ("; retained remote workbook link" if remote else "")
+        )
+
+    # Mirrored files and same-site routes have their own local link rules.
+    manifest = ROOT / post["bundle_path"] / "assets/manifest.json"
+    assets = load_json(manifest).get("assets", []) if manifest.is_file() else []
+    local = {asset["source_url"] for asset in assets if asset.get("local_path") and asset.get("source_url")}
+
+    def outbound(url):
+        parsed = urllib.parse.urlsplit(url)
+        return (parsed.scheme in {"http", "https"} and parsed.hostname
+                and parsed.hostname not in LOCALISABLE_HOSTS and not is_sheet_source_url(url))
+
+    wanted = Counter(url for url in source if outbound(url) and url not in local)
+    found = Counter(url for url in hrefs if outbound(url))
+    if markdown:
+        # Numbered same-post markers are expanded to the corresponding
+        # reference destination, in addition to the link in the list itself.
+        for anchor in source_doc.iter("a"):
+            href = urllib.parse.urljoin(base, anchor.get("href") or "")
+            url, fragment = urllib.parse.urldefrag(href)
+            if fragment not in {"h-references", "references"} or url.rstrip("/") != base.rstrip("/"):
+                continue
+            number = anchor.text_content().strip()
+            if not number.isdecimal():
+                continue
+            items = source_doc.xpath(
+                ".//*[@id='h-references' or @id='references']/following-sibling::*[self::ol or self::ul][1]/li"
+            )
+            if 1 <= int(number) <= len(items):
+                links = items[int(number) - 1].xpath(".//a/@href")
+                if links and outbound(destination := urllib.parse.urljoin(base, links[0])):
+                    wanted[destination] += 1
+    if found != wanted:
+        errors.append(f"{post['slug']}: {label} outbound links differ from capture "
+                      f"({sum((wanted - found).values())} missing, {sum((found - wanted).values())} extra)")
+
+
+def article_markdown_hrefs(markdown: str) -> list[str]:
+    # Read the converter's two destination forms independently of the source.
+    # A bare ')' ends the link unless it balances a '(' in the destination.
+    body = markdown_body(markdown)
+    result = []
+    for match in ARTICLE_MARKDOWN_TOKEN.finditer(body):
+        if match["link"] is None:
+            continue
+        start = match.end()
+        if body.startswith("<", start):
+            enclosed = re.compile(r"<([^<>\n]+)>\)").match(body, start)
+            if enclosed:
+                result.append(enclosed[1])
+            continue
+        depth = 0
+        for end in range(start, len(body)):
+            char = body[end]
+            if char.isspace():
+                break
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                if not depth:
+                    result.append(body[start:end])
+                    break
+                depth -= 1
+    # Unlike HTML, Markdown only recognises complete character references.
+    # Decode once, including inside angle-delimited link destinations.
+    reference = re.compile(r"&(?:#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]*);")
+
+    def decode_reference(match):
+        name = match[0][1:]
+        if not name.startswith("#"):
+            # Do not decode a known prefix of an unknown name (e.g. &ampcopy;).
+            return html.entities.html5.get(name, match[0])
+        codepoint = int(name[2:-1], 16) if name[1] in "xX" else int(name[1:-1])
+        if not 0 < codepoint <= 0x10FFFF or 0xD800 <= codepoint <= 0xDFFF:
+            return "\ufffd"
+        return chr(codepoint)
+
+    return [reference.sub(decode_reference, url) for url in result]
 
 
 def validate_json_schema(data: object, schema: object, path: str, errors: list[str]) -> bool:
@@ -389,15 +516,16 @@ def validate_collapsed_hierarchy_details(visual_model_html: str, path: str, erro
             errors.append(f"{path}: hierarchy detail `{identifier}` must not carry an open attribute")
 
 
-def expected_reserved_singletons(errors: list[str]) -> dict[str, str] | None:
-    """Return static reserved leaves mapped to their immediate parent prefix."""
+def expected_reservations(errors: list[str]) -> tuple[dict[str, str], Counter] | None:
+    """Derive singleton parents and ordered range membership from the saved tree."""
     try:
         tree = load_json(AS141253_HIERARCHY_PATH)
     except Exception as exc:
-        errors.append(f"could not load AS141253 hierarchy for reserved-leaf validation: {exc}")
+        errors.append(f"could not load AS141253 hierarchy for reservation validation: {exc}")
         return None
 
     singletons: dict[str, str] = {}
+    ranges = Counter()
 
     def is_reserved(node: dict) -> bool:
         text = " ".join(str(node.get(key) or "") for key in ["label", "notes", "source_sheet"]).lower()
@@ -406,34 +534,39 @@ def expected_reserved_singletons(errors: list[str]) -> dict[str, str] | None:
     def visit(node: dict) -> None:
         groups: dict[tuple[int, str, str], list[dict]] = {}
         for child in node.get("children", []):
-            if is_reserved(child):
+            if not child.get("children") and is_reserved(child):
                 key = (
                     int(child.get("prefix_length") or 0),
-                    str(child.get("label") or ""),
-                    str(child.get("notes") or ""),
+                    str(child.get("label") or child.get("source_sheet") or child.get("notes") or "").strip(),
+                    str(child.get("notes") or "").strip(),
                 )
                 groups.setdefault(key, []).append(child)
             visit(child)
         for group in groups.values():
             if len(group) == 1 and group[0].get("prefix"):
                 singletons[str(group[0]["prefix"])] = str(node.get("prefix") or "")
+            elif len(group) > 1:
+                ranges[(node.get("prefix"), tuple(child["prefix"] for child in group))] += 1
 
     if not isinstance(tree, dict):
         errors.append("AS141253 hierarchy must be a JSON object for reserved-leaf validation")
         return None
     visit(tree)
-    return singletons
+    return singletons, ranges
 
 
 def validate_reserved_group_shapes(document, path: str, errors: list[str]) -> None:
+    expected = expected_reservations(errors)
+    expected_singletons = expected[0] if expected is not None else None
+    rendered_ranges = Counter()
     reserved_groups = document.xpath(
-        "//details["
+        "//*[@data-reserved-group or "
         "contains(concat(' ', normalize-space(@class), ' '), ' reserved-group ')"
         "]"
     )
     for group in reserved_groups:
         identifier = group.get("id") or group.get("class") or "reserved-group"
-        if group.get("data-reserved-group") is None or not any(
+        if group.tag != "details" or group.get("data-reserved-group") is None or not any(
             token == "reserved-group" for token in (group.get("class") or "").split()
         ):
             errors.append(f"{path}: {identifier} must expose both reserved-group class and data attribute")
@@ -456,6 +589,9 @@ def validate_reserved_group_shapes(document, path: str, errors: list[str]) -> No
             "contains(concat(' ', normalize-space(@class), ' '), ' child-item ')"
             "]"
         )
+        parent_prefix = group.xpath("normalize-space(../summary//code)")
+        members = tuple(card.xpath("normalize-space(.//code)") for card in exact_cards)
+        rendered_ranges[(parent_prefix, members)] += 1
         if len(exact_cards) < 2:
             errors.append(
                 f"{path}: {identifier} must contain at least 2 exact reserved prefix cards; found {len(exact_cards)}"
@@ -476,11 +612,12 @@ def validate_reserved_group_shapes(document, path: str, errors: list[str]) -> No
                     f"{path}: reserved-group exact prefix card must contain exactly one prefix chip and code; found {len(chips)} chips and {len(prefixes)} codes"
                 )
 
+    if expected is not None and rendered_ranges != expected[1]:
+        errors.append(f"{path}: reserved ranges do not match hierarchy parents and exact prefixes")
     singleton_grids = document.xpath(
         "//*[@data-reserved-singleton-grid or "
         "contains(concat(' ', normalize-space(@class), ' '), ' reserved-singleton-grid ')]"
     )
-    expected_singletons = expected_reserved_singletons(errors)
     for grid in singleton_grids:
         identifier = grid.get("id") or grid.get("class") or "reserved-singleton-grid"
         if grid.get("data-reserved-singleton-grid") is None or not any(
@@ -523,7 +660,7 @@ def validate_reserved_group_shapes(document, path: str, errors: list[str]) -> No
         "//*[@data-reserved-leaf or "
         "contains(concat(' ', normalize-space(@class), ' '), ' reserved-leaf ')]"
     )
-    rendered_singletons: set[str] = set()
+    rendered_singletons: list[str] = []
     for leaf in reserved_leaves:
         identifier = leaf.get("id") or leaf.get("class") or "reserved-leaf"
         if leaf.get("data-reserved-leaf") is None or not any(
@@ -557,10 +694,10 @@ def validate_reserved_group_shapes(document, path: str, errors: list[str]) -> No
                 f"{path}: {identifier} must contain exactly one visible prefix chip and code; found {len(chips)} chips and {len(prefixes)} codes"
             )
             continue
-        rendered_singletons.add("".join(prefixes[0].itertext()).strip())
+        rendered_singletons.append("".join(prefixes[0].itertext()).strip())
 
     expected_prefixes = set(expected_singletons or {})
-    if expected_singletons is not None and rendered_singletons != expected_prefixes:
+    if expected_singletons is not None and Counter(rendered_singletons) != Counter(expected_prefixes):
         errors.append(
             f"{path}: reserved static leaves do not match the hierarchy; expected {sorted(expected_prefixes)}, found {sorted(rendered_singletons)}"
         )
@@ -660,6 +797,24 @@ def validate_post(post_item: dict, errors: list[str], warnings: list[str], archi
     validate_archive_media_timestamp(metadata, rel(metadata_path), errors)
     if not isinstance(metadata.get("source"), dict):
         return
+    # The filtered capture drives link checks. Bind it to saved evidence,
+    # not the raw WordPress fingerprint used for drift detection.
+    for filename, key in (
+        ("source/rendered-article.html", "rendered_article_html_sha256"),
+        ("source/wordpress-post.json", "wordpress_post_json_sha256"),
+        ("source/canonical-page.html", "canonical_page_html_sha256"),
+        ("index.md", "index_md_sha256"),
+    ):
+        path = bundle / filename
+        if path.is_file() and sha256_file(path) != metadata["hashes"].get(key):
+            errors.append(f"{post_item['slug']}: {filename} checksum mismatch")
+    article_path = bundle / "source/rendered-article.html"
+    page_path = bundle / "source/canonical-page.html"
+    if article_path.is_file() and page_path.is_file():
+        try:
+            verify_article_capture(post_item, article_path.read_text(encoding="utf-8"), page_path.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            errors.append(f"{post_item['slug']}: {exc}")
     canonical_fingerprint = (metadata.get("source") or {}).get("canonical_rendered_content_sha256")
     if not isinstance(canonical_fingerprint, str) or not re.fullmatch(r"[0-9a-f]{64}", canonical_fingerprint):
         errors.append(f"{post_item['slug']}: missing or malformed canonical rendered-content checksum")
@@ -673,6 +828,12 @@ def validate_post(post_item: dict, errors: list[str], warnings: list[str], archi
     if index.exists():
         md = index.read_text(encoding="utf-8")
         validate_localisable_markdown_links(post_item, md, archived_keys, errors)
+        source_path = bundle / "source" / "rendered-article.html"
+        if source_path.exists():
+            source_doc = lxml.html.fragment_fromstring(
+                source_path.read_text(encoding="utf-8", errors="replace"), create_parent="div",
+            )
+            validate_article_destinations(post_item, source_doc, md, errors, markdown=True)
         if REMOTE_REFERENCE_ANCHOR_PATTERN.search(md):
             errors.append(f"{post_item['slug']}: generated Markdown still links reference markers to WordPress #h-references")
         for img_path in markdown_image_paths(md):
@@ -835,7 +996,7 @@ def validate_spreadsheet(errors: list[str], warnings: list[str]) -> dict | None:
         errors.append("spreadsheet full-hierarchy visual model checksum mismatch")
     else:
         visual_model_html = visual_model_path.read_text(encoding="utf-8", errors="replace")
-        for marker in ["AS141253 IPv6 Visual Model", "Full hierarchy", "final-tree-node", "data-reserved-group", "<details"]:
+        for marker in ["AS141253 IPv6 Visual Model", "Full hierarchy", "final-tree-node", "<details"]:
             if marker not in visual_model_html:
                 errors.append(f"spreadsheet full-hierarchy visual model missing `{marker}`")
         for marker in [
@@ -1423,7 +1584,6 @@ def validate_pages_site(
                 "AS141253 IPv6 Visual Model",
                 "Full hierarchy",
                 "final-tree-node",
-                "data-reserved-group",
                 "<details",
             ]:
                 if marker not in visual_model_html:
@@ -1471,8 +1631,10 @@ def validate_pages_site(
                     errors.append(f"GitHub Pages page still links a legacy AS141253 visual route: {rel(page)}")
                     break
     index_html = site_index.read_text(encoding="utf-8", errors="replace")
-    if "posts/" not in index_html:
-        errors.append("GitHub Pages index does not link to generated post pages")
+    index_doc = parse_html_file(site_index)
+    reader_links = index_doc.xpath("//main//a[starts-with(@href, 'posts/')]/@href")
+    if set(reader_links) != {f"posts/{post['slug']}/" for post in posts}:
+        errors.append("GitHub Pages index post links do not match the archive manifest")
     if f"<title>{PAGES_HOME_TITLE}</title>" not in index_html:
         errors.append("GitHub Pages index title does not match the archive homepage title")
     if f'<meta property="og:title" content="{PAGES_HOME_TITLE}">' not in index_html:
@@ -1512,18 +1674,24 @@ def validate_pages_site(
                 validate_wordpress_palette_css(css_text, source_colour_classes, errors)
         except Exception as exc:
             errors.append(f"{post['slug']}: WordPress colour class validation failed: {exc}")
+        else:
+            hrefs = [
+                href for body in page_doc.xpath(f"//article/div[{class_predicate('article-body')}]")
+                for href in article_anchor_hrefs(body)
+            ]
+            validate_article_destinations(post, source_doc, hrefs, errors)
+            # Quoting an upload URL in technical prose is not a remote dependency.
+            resources = page_doc.xpath(
+                "//@href | //@src | //@srcset | //@poster | //@data | //@style | "
+                "//meta[@property='og:image' or @name='twitter:image']/@content"
+            )
+            if any(WORDPRESS_MEDIA_PATTERN.search(value) for value in resources):
+                errors.append(f"{post['slug']}: GitHub Pages article still links WordPress upload media")
         validate_excluded_operational_ctas(page, errors)
         if 'href="../../index.html"' in html:
             errors.append(f"{post['slug']}: GitHub Pages article navigation should use ../../ instead of ../../index.html")
         if 'src="../../assets/archive.js"' not in html:
             errors.append(f"{post['slug']}: GitHub Pages article missing heading interaction script")
-        if WORDPRESS_MEDIA_PATTERN.search(html):
-            errors.append(f"{post['slug']}: GitHub Pages article still links WordPress upload media")
-        if post["slug"] == "ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators":
-            if GOOGLE_SHEET_PATTERN.search(html):
-                errors.append(f"{post['slug']}: GitHub Pages article still links the Google Sheet instead of the repo sheet page")
-            if "../../sheets/as141253-ipv6-architecture-example/visual.html" not in html:
-                errors.append(f"{post['slug']}: GitHub Pages article missing repo-hosted AS141253 visual model link")
         validate_pages_heading_controls(page, post, errors)
     validate_pages_article_links(posts, archived_keys, errors)
     for page in sorted((ROOT / "docs").rglob("*.html")):
@@ -1607,6 +1775,18 @@ def validate_google_verification(site_index: Path, errors: list[str]) -> None:
             errors.append(f"{rel(page)}: generated HTML parse failed while checking Google verification metadata: {exc}")
 
 
+def has_feed_chrome(body: str) -> bool:
+    if any(marker in body.lower() for marker in ("<comments", "<slash:", "<wfw:", "<wp:")):
+        return True
+    document = lxml.html.fragment_fromstring(body, create_parent="div")
+    return any(
+        len(p.xpath("./a[@href]")) == 2
+        and re.fullmatch(r"The post .+ appeared first on .+", " ".join(p.text_content().split()), re.I)
+        and (p.xpath("./a")[0].tail or "").strip().lower() == "appeared first on"
+        for p in document.iter("p")
+    )
+
+
 def validate_generated_seo_outputs(posts: list[dict], metadata_by_slug: dict[str, dict], registry: dict[str, dict], status: dict, errors: list[str]) -> None:
     docs = ROOT / "docs"
     recovery = docs / "SEO_RECOVERY.md"
@@ -1679,8 +1859,8 @@ def validate_generated_seo_outputs(posts: list[dict], metadata_by_slug: dict[str
         items = root.findall("channel/item")
         eligible = [post for post in posts if status_post_is_eligible(post, registry, status)]
         feed_posts = latest_feed_posts(eligible)
-        expected_ids = {int(post["id"]) for post in feed_posts}
-        actual_ids = set()
+        expected_ids = [int(post["id"]) for post in feed_posts]
+        actual_ids = []
         posts_by_id = {int(post["id"]): post for post in posts}
         for item in items:
             guid = item.findtext("guid", default="")
@@ -1688,7 +1868,7 @@ def validate_generated_seo_outputs(posts: list[dict], metadata_by_slug: dict[str
             if not match:
                 errors.append(f"docs/feed.xml has an invalid stable ID-based GUID: {guid}")
             else:
-                actual_ids.add(int(match.group(1)))
+                actual_ids.append(int(match.group(1)))
             link = item.findtext("link", default="")
             if not link.startswith(PAGES_BASE_URL + "posts/"):
                 errors.append("docs/feed.xml item link is not archive-local")
@@ -1696,10 +1876,16 @@ def validate_generated_seo_outputs(posts: list[dict], metadata_by_slug: dict[str
             body = encoded.text or "" if encoded is not None else ""
             if re.search(r"(?:href|src)=['\"](?:\.?\.?/|/)", body):
                 errors.append("docs/feed.xml content:encoded contains a relative local URL")
-            if any(marker in body.lower() for marker in ["<comments", "<slash:", "<wfw:", "<wp:", "appeared first"]):
+            if has_feed_chrome(body):
                 errors.append("docs/feed.xml content:encoded contains omitted source/comment metadata")
             if match and int(match.group(1)) in posts_by_id:
                 feed_post = posts_by_id[int(match.group(1))]
+                if link != PAGES_BASE_URL + f"posts/{feed_post['slug']}/":
+                    errors.append(f"docs/feed.xml item {match.group(1)} does not link to its own reader")
+                author = (metadata_by_slug[feed_post["slug"]].get("author") or {}).get("name")
+                creators = item.findall("{http://purl.org/dc/elements/1.1/}creator")
+                if [element.text for element in creators] != ([author] if author else []):
+                    errors.append(f"docs/feed.xml item {match.group(1)} has an incorrect byline")
                 try:
                     feed_rights = resolve_rights(feed_post["id"], feed_post["canonical_url"], registry)
                     feed_doc = lxml.html.fragment_fromstring(body, create_parent="div")

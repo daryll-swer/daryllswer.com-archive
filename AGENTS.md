@@ -41,6 +41,11 @@ short agent pointer at the bottom.
 
 ## Content Rules
 
+- Validate conversions against the complete saved capture, manifest and
+  applicable policy. Do not require an article to keep an optional link,
+  embed, wording or layout. Use controlled fixtures for specific examples;
+  pair accepted source changes with checks that reject broken conversions.
+  Missing or inconsistent evidence is not an editorial removal.
 - Do not rewrite article meaning or silently improve prose.
 - Preserve canonical URLs, publication dates, modified dates, source snapshots,
   featured images, inline images, outbound links, and artefact provenance.
