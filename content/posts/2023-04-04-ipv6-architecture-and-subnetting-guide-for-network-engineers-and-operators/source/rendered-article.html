@@ -4,7 +4,7 @@
 
 
 
-<p class="wp-block-paragraph"><strong>This article has been published on the <a href="https://blog.apnic.net/2023/04/04/ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators/" target="_blank" rel="noreferrer noopener">APNIC blog</a> as well as discussed on a Packet Pushers <a href="https://packetpushers.net/podcast/ipv6-buzz-129-ipv6-architecture-and-subnetting-with-daryll-swer/" target="_blank" rel="noreferrer noopener">podcast</a>. It was also selected for APNIC’s 2023 “<a href="https://blog.apnic.net/2023/12/28/three-of-the-best-ipv6-7/" target="_blank" rel="noreferrer noopener">Three of the best: IPv6</a>”, in addition this article has been officially linked in APNIC’s <a href="https://www.apnic.net/community/ipv6/deploy-ipv6/#resources" target="_blank" rel="noreferrer noopener">IPv6 BCP</a> under the “Deployment and Addressing Planning” section.</strong></p>
+<p class="wp-block-paragraph"><strong>This article has been published on the <a href="https://blog.apnic.net/2023/04/04/ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators/" target="_blank" rel="noreferrer noopener">APNIC blog</a> as well as discussed on a Packet Pushers <a href="https://packetpushers.net/podcasts/ipv6-buzz/IPB129-ipv6-architecture-and-subnetting-with-daryll-swer/" target="_blank" rel="noreferrer noopener">podcast</a>. It was also selected for APNIC’s 2023 “<a href="https://blog.apnic.net/2023/12/28/three-of-the-best-ipv6-7/" target="_blank" rel="noreferrer noopener">Three of the best: IPv6</a>”, in addition this article has been officially linked in APNIC’s <a href="https://www.apnic.net/community/ipv6/deploy-ipv6/#resources" target="_blank" rel="noreferrer noopener">IPv6 BCP</a> under the “Deployment and Addressing Planning” section.</strong></p>
 
 
 
@@ -39,7 +39,7 @@
 
 
 
-<li>Updated diagrams to reflect updated PtP links assignments.</li>
+<li>Updated diagrams to reflect updated PtP link assignments.</li>
 
 
 
@@ -51,7 +51,7 @@
 
 <li>23rd August 2024
 <ul class="wp-block-list">
-<li>Deleted some remnant of “/127” references.</li>
+<li>Deleted some remnants of “/127” references.</li>
 
 
 
@@ -74,6 +74,14 @@
 <li>Fixed a typo for the OOB layer 3 distribution prefix. Was incorrectly “/52” instead of “/56”.</li>
 </ul>
 </li>
+
+
+
+<li>12th December 2026
+<ul class="wp-block-list">
+<li>Fixed broken third-party links.</li>
+</ul>
+</li>
 </ul>
 
 
@@ -86,11 +94,7 @@
 
 
 
-<p class="wp-block-paragraph">This article provides a guide to IPv6 architecture and subnetting for network operators and enterprises. It draws upon my experience as an independent consultant and as a friendly peer in various industries, including telecommunications, data centres (DC)/enterprises, and ISPs. Through conversations with other network engineers, I observed resistance to learning the basics of IPv6, or an over-reliance on archaic IPv4 processes. This guide aims to provide a comprehensive overview of IPv6 architecture and subnetting for efficiently deploying IPv6 and <em>avoiding</em> the pitfalls of an <strong>IPv4-centric</strong> mindset as elaborated further in the podcast below.</p>
-
-
-
-<iframe loading="lazy" width="320" height="30" src="https://packetpushers.net/?powerpress_embed=53518-podcast&amp;powerpress_player=mediaelement-audio" title="Blubrry Podcast Player" frameborder="0" scrolling="no"></iframe>
+<p class="wp-block-paragraph">This article provides a guide to IPv6 architecture and subnetting for network operators and enterprises. It draws upon my experience as an independent consultant and as a friendly peer in various industries, including telecommunications, data centres (DC)/enterprises, and ISPs. Through conversations with other network engineers, I observed resistance to learning the basics of IPv6, or an over-reliance on archaic IPv4 processes. This guide aims to provide a comprehensive overview of IPv6 architecture and subnetting for efficiently deploying IPv6 and <em>avoiding</em> the pitfalls of an <strong>IPv4-centric</strong> mindset as elaborated further in the podcast <a href="https://packetpushers.net/podcasts/ipv6-buzz/ipb102-the-problem-with-ipv4-thinking/" target="_blank" rel="noreferrer noopener">here</a>.</p>
 
 
 
@@ -111,7 +115,7 @@
 
 
 
-<li>A dynamic LAN prefix that changes every time the user reconnects and <a href="https://www.6connect.com/blog/is-your-isp-constantly-changing-the-delegated-ipv6-prefix-on-your-cpe-router/" target="_blank" rel="noreferrer noopener">breaks connectivity</a>.</li>
+<li>A dynamic LAN prefix that changes every time the user reconnects and <a href="https://web.archive.org/web/20250920183052/https://www.6connect.com/blog/is-your-isp-constantly-changing-the-delegated-ipv6-prefix-on-your-cpe-router/" target="_blank" rel="noreferrer noopener">breaks connectivity</a>.</li>
 
 
 
@@ -140,7 +144,7 @@
 
 
 
-<p class="wp-block-paragraph">We need to keep something in mind with IPv6. It is 128 bits in nature, and the mathematical structure of IPv6 allows a <a href="https://www.internetsociety.org/deploy360/ipv6/faq/#:~:text=There%20is%20an%20erroneous%20perception%20that%20the%20assignment%20of%20large%20IPv6%20prefixes%20to%20end%20customers%20is%20wasteful%2C%20but%20the%20IPv6%20address%20space%20is%20so%20huge%20that%20it%20has%20been%20calculated%20(by%20Tony%20Hain)%20that%20a%20/48%20could%20be%20assigned%20to%20every%20human%20for%20the%20next%20480%20years%20before%20they%20run%20out." target="_blank" rel="noreferrer noopener">/48 per human for 480 years</a>. This means there are no technical justifications for using a prefix delegation smaller than a /56 per customer, which is also documented in <a href="https://www.ripe.net/publications/docs/ripe-690#4-2-2---48-for-business-customers-and--56-for-residential-customers" target="_blank" rel="noreferrer noopener">BCOP 690</a>.</p>
+<p class="wp-block-paragraph">We need to keep something in mind with IPv6. It is 128 bits in nature, and the mathematical structure of IPv6 allows a <a href="https://www.internetsociety.org/deploy360/ipv6/faq/#:~:text=There%20is%20an%20erroneous%20perception%20that%20the%20assignment%20of%20large%20IPv6%20prefixes%20to%20end%20customers%20is%20wasteful%2C%20but%20the%20IPv6%20address%20space%20is%20so%20huge%20that%20it%20has%20been%20calculated%20(by%20Tony%20Hain)%20that%20a%20/48%20could%20be%20assigned%20to%20every%20human%20for%20the%20next%20480%20years%20before%20they%20run%20out." target="_blank" rel="noreferrer noopener">/48 per human for 480 years</a>. This means there are no technical justifications for using a prefix delegation smaller than a /56 per customer, which is also documented in <a href="https://www.ripe.net/publications/docs/ripe-690/#42-prefix-assignment-options" target="_blank" rel="noreferrer noopener">BCOP 690</a>.</p>
 
 
 
@@ -283,11 +287,7 @@ router B (eth0): 2001:db8::2/64</code></pre>
 
 
 
-<p class="wp-block-paragraph">You can also check Packet Pusher’s podcast on this subject below for further insights.</p>
-
-
-
-<iframe loading="lazy" width="320" height="30" src="https://packetpushers.net/?powerpress_embed=54818-podcast&amp;powerpress_player=mediaelement-audio" title="Blubrry Podcast Player" frameborder="0" scrolling="no"></iframe>
+<p class="wp-block-paragraph">You can also check Packet Pusher’s podcast on this subject <a href="https://packetpushers.net/podcasts/ipv6-buzz/ipb120-revisiting-ipv6-address-allocation-whats-the-right-size-for-your-organization/">here</a> for further insights.</p>
 
 
 
@@ -295,7 +295,7 @@ router B (eth0): 2001:db8::2/64</code></pre>
 
 
 
-<p class="wp-block-paragraph">Every network and organization is different, which includes different business models and network architecture and topology. I like to use what I call the geographical denomination model when it comes to IPv6 subnetting, that is, we plan and perform the subnetting based on how your network is set up in the physical world while accounting for future-proofing such as scaling up or down.</p>
+<p class="wp-block-paragraph">Every network and organisation is different, which includes different business models and network architecture and topology. I like to use what I call the geographical denomination model when it comes to IPv6 subnetting, that is, we plan and perform the subnetting based on how your network is set up in the physical world while accounting for future-proofing such as scaling up or down.</p>
 
 
 
@@ -373,7 +373,7 @@ router B (eth0): 2001:db8::2/64</code></pre>
 
 
 
-<p class="wp-block-paragraph">In this real-life example, I decided to use a single /32 for infrastructure/backbone across multiple economies, locations, and sites as it is sufficient for the geographical denomination model of this particular organization. But for the customers, I opted for a dedicated /32 per site to ensure future scalability, with plenty of /48s or /56s routed to them as needed.</p>
+<p class="wp-block-paragraph">In this real-life example, I decided to use a single /32 for infrastructure/backbone across multiple economies, locations, and sites as it is sufficient for the geographical denomination model of this particular organisation. But for the customers, I opted for a dedicated /32 per site to ensure future scalability, with plenty of /48s or /56s routed to them as needed.</p>
 
 
 
@@ -761,7 +761,7 @@ router B (eth0): 2001:db8::2/64</code></pre>
 
 
 
-<p class="wp-block-paragraph">We used static addressing for PtP links, Open Shortest Path First (OSPF) for learning loopback IPs of each device, a combination of eBGP and iBGP for routing everything else and avoiding fully-mesh iBGP, and BGP confederation or route reflectors based on RFC 7938. In simple terms, iBGP is used between loopbacks of adjacent/redundant neighbors forming a horizontal relationship, for example, a set of edge routers each connected to different transits or IXPs. Whereas, eBGP is used between vertical neighbors establishing an upstream/downstream relationship where each of them is in separate Autonomous Systems using a private ASN extended range.</p>
+<p class="wp-block-paragraph">We used static addressing for PtP links, Open Shortest Path First (OSPF) for learning loopback IPs of each device, a combination of eBGP and iBGP for routing everything else and avoiding fully-mesh iBGP, and BGP confederation or route reflectors based on RFC 7938. In simple terms, iBGP is used between loopbacks of adjacent/redundant neighbours forming a horizontal relationship, for example, a set of edge routers each connected to different transits or IXPs. Whereas, eBGP is used between vertical neighbours establishing an upstream/downstream relationship where each of them is in separate Autonomous Systems using a private ASN extended range.</p>
 
 
 
@@ -769,7 +769,7 @@ router B (eth0): 2001:db8::2/64</code></pre>
 
 
 
-<p class="wp-block-paragraph">Although I have not deployed this configuration using DHCPv6 address assignment and prefix delegation in a DC/enterprise, it is a perfectly valid solution if you prefer stateful control over how hosts obtain their addresses and also for Authentication, Authorization, and Accounting (AAA) purposes.</p>
+<p class="wp-block-paragraph">Although I have not deployed this configuration using DHCPv6 address assignment and prefix delegation in a DC/enterprise, it is a perfectly valid solution if you prefer stateful control over how hosts obtain their addresses and also for Authentication, Authorisation, and Accounting (AAA) purposes.</p>
 
 
 
@@ -949,7 +949,7 @@ add action=dnpt chain=prerouting comment="NPTv6 (External&gt;Internal)" dst-addr
 
 
 
-<p class="wp-block-paragraph">I will emphasize again that these are general guidelines and examples. Every organization can subnet things differently, but you should aim to ensure your backbone and customers get sufficient and persistent (static) subnets that are scalable for decades to come by. BCOP-690 is not a silver bullet for every scenario, but it, along with this article, serves as thorough end-to-end guidelines to help you reach the best-practices compliant design and architecture for your network and business needs.</p>
+<p class="wp-block-paragraph">I will emphasize again that these are general guidelines and examples. Every organisation can subnet things differently, but you should aim to ensure your backbone and customers get sufficient and persistent (static) subnets that are scalable for decades to come by. BCOP-690 is not a silver bullet for every scenario, but it, along with this article, serves as thorough end-to-end guidelines to help you reach the best-practices compliant design and architecture for your network and business needs.</p>
 
 
 

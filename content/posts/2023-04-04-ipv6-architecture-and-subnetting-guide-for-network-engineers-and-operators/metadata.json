@@ -88,13 +88,13 @@
     }
   },
   "hashes": {
-    "canonical_page_html_sha256": "807bb236cbac958c2fbadc1e49764d044a5174158a74dbd6759a51165472f0e9",
-    "index_md_sha256": "a3c5360a78758b82bb3ae02b9143e1976b8f993634e6820dab3219d9a06b03d4",
-    "rendered_article_html_sha256": "45c14a57de39b719e6dd974ed227662c2edb9c47204f7439dd0651237a233996",
-    "wordpress_post_json_sha256": "e2cbc46527c0f92e57641c9f10914d9ad78597d0bb1911175280ceee593a2c86"
+    "canonical_page_html_sha256": "c00b69b189a5f403f2fdbf5746652c0643061efde126e3be003f104bb001bdf7",
+    "index_md_sha256": "5f85e865dc4d9c72162008d1039deedd22af6fbc56b6711b8497bd3b397452b4",
+    "rendered_article_html_sha256": "95c0291946b91b15ba6f1d124a40bee5ddb493319721d3c687bc40c1e696d4a2",
+    "wordpress_post_json_sha256": "0d5dd2909b78bbbaf2005058950e96b97d2f6a8f55f5e49c93725215436a740e"
   },
   "id": 1512,
-  "modified": "2026-11-25T00:19:23",
+  "modified": "2026-12-13T14:13:55",
   "published": "2023-04-04T04:30:00",
   "rights": {
     "copyright_year": 2026,
@@ -111,9 +111,9 @@
   "source": {
     "api_url": "https://www.daryllswer.com/wp-json/wp/v2/posts/1512",
     "canonical_html_path": "source/canonical-page.html",
-    "canonical_page_html_raw_sha256": "0ff3de857351f84ffaa61efdbe5d51e89730473b54729d3c0f6b78d14044eccd",
-    "canonical_rendered_content_sha256": "75da1d279ea294d4fa6f4ddfabbc3bae420f61141d93736504c571ead0349b26",
-    "fetched_at": "2026-11-30T13:50:25+00:00",
+    "canonical_page_html_raw_sha256": "95601d04e843a1e6df1181850424b3703d0ac24a1749c6a683a7fc7bc7588633",
+    "canonical_rendered_content_sha256": "23a81b79113cd8f1b48521ce430599f3ed516e9af58c8754e5e922309c8a0613",
+    "fetched_at": "2026-12-21T10:26:50+00:00",
     "rendered_article_path": "source/rendered-article.html",
     "wordpress_post_path": "source/wordpress-post.json"
   },

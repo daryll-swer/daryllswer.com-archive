@@ -6,7 +6,7 @@
       "consecutive_failures": 0,
       "first_failure_at": null,
       "frozen": false,
-      "last_checked_at": "2026-11-30T13:50:23Z",
+      "last_checked_at": "2026-12-21T10:26:46Z",
       "last_failure_at": null,
       "last_observation": {
         "countable_failure": false,
@@ -14,14 +14,14 @@
         "status": 200,
         "url": "https://www.swernetworks.com/blog/bgp-router-id-structuring-in-ipv6-native-networks/"
       },
-      "last_success_at": "2026-11-30T13:50:23Z",
+      "last_success_at": "2026-12-21T10:26:46Z",
       "post_id": 5324,
       "promotion_blocked": false,
       "state": "healthy",
       "url": "https://www.swernetworks.com/blog/bgp-router-id-structuring-in-ipv6-native-networks/"
     }
   },
-  "external_sources_updated_at": "2026-11-30T13:50:23Z",
+  "external_sources_updated_at": "2026-12-21T10:26:46Z",
   "failure": {
     "consecutive_failures": 0,
     "first_failure_at": null,
@@ -175,17 +175,17 @@
       "title": "an interesting folk tale behind the khasi matrilineal system"
     },
     {
-      "canonical_rendered_content_sha256": "75da1d279ea294d4fa6f4ddfabbc3bae420f61141d93736504c571ead0349b26",
+      "canonical_rendered_content_sha256": "23a81b79113cd8f1b48521ce430599f3ed516e9af58c8754e5e922309c8a0613",
       "canonical_url": "https://www.daryllswer.com/ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators/",
       "content_media_urls": [
         "https://www.daryllswer.com/wp-content/uploads/2023/04/Figure-2-DC-Topology-Example.png",
         "https://www.daryllswer.com/wp-content/uploads/2023/04/Figure-3-ISP-Topology-Example-1-2710x4320.png",
         "https://www.daryllswer.com/wp-content/uploads/2023/04/Figure-3-ISP-Topology-Example-1.png"
       ],
-      "content_text_sha256": "c78f079f488e127de652b8cf38f105747ebdf7cd20531ea01a93af9f1b748eb6",
+      "content_text_sha256": "e5f1c682bb02fedce3308bc83a52e157b3539af5fbe5cf76de68816b5e5a6dd7",
       "featured_image_url": "https://www.daryllswer.com/wp-content/uploads/2023/03/Scaffold_FT.png",
       "id": 1512,
-      "modified": "2026-11-25T00:19:23",
+      "modified": "2026-12-13T14:13:55",
       "slug": "ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators",
       "title": "ipv6 architecture and subnetting guide for network engineers and operators"
     },
@@ -311,7 +311,7 @@
       "title": "shortcomings of cgnat and potential workarounds"
     }
   ],
-  "last_success_at": "2026-11-30T13:50:39Z",
+  "last_success_at": "2026-12-21T10:26:55Z",
   "manual_recovery": {
     "unfreeze_steps": [
       "Confirm the canonical site is again under the owner's control.",
@@ -335,6 +335,6 @@
   "seo_activated_at": null,
   "seo_state": "source_primary",
   "state": "healthy",
-  "updated_at": "2026-11-30T13:50:39Z",
+  "updated_at": "2026-12-21T10:26:55Z",
   "version": 2
 }

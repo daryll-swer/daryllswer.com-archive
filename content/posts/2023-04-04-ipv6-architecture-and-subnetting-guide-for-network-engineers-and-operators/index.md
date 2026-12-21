@@ -2,7 +2,7 @@
 title: "IPv6 Architecture and Subnetting Guide for Network Engineers and Operators"
 slug: "ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators"
 date: "2023-04-04T04:30:00"
-last_modified: "2026-11-25T00:19:23"
+last_modified: "2026-12-13T14:13:55"
 canonical_url: "https://www.daryllswer.com/ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators/"
 wordpress_id: 1512
 featured_image: "assets/Scaffold_FT.png"
@@ -22,7 +22,7 @@ tags:
 
 > **For professional IPv6 consulting, [click here](https://www.swernetworks.com/).**
 
-**This article has been published on the [APNIC blog](https://blog.apnic.net/2023/04/04/ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators/) as well as discussed on a Packet Pushers [podcast](https://packetpushers.net/podcast/ipv6-buzz-129-ipv6-architecture-and-subnetting-with-daryll-swer/). It was also selected for APNIC’s 2023 “[Three of the best: IPv6](https://blog.apnic.net/2023/12/28/three-of-the-best-ipv6-7/)”, in addition this article has been officially linked in APNIC’s [IPv6 BCP](https://www.apnic.net/community/ipv6/deploy-ipv6/#resources) under the “Deployment and Addressing Planning” section.**
+**This article has been published on the [APNIC blog](https://blog.apnic.net/2023/04/04/ipv6-architecture-and-subnetting-guide-for-network-engineers-and-operators/) as well as discussed on a Packet Pushers [podcast](https://packetpushers.net/podcasts/ipv6-buzz/IPB129-ipv6-architecture-and-subnetting-with-daryll-swer/). It was also selected for APNIC’s 2023 “[Three of the best: IPv6](https://blog.apnic.net/2023/12/28/three-of-the-best-ipv6-7/)”, in addition this article has been officially linked in APNIC’s [IPv6 BCP](https://www.apnic.net/community/ipv6/deploy-ipv6/#resources) under the “Deployment and Addressing Planning” section.**
 
 ### Changelog
 
@@ -37,12 +37,12 @@ tags:
   - Updated my advice on PtP link assignments.
   - OOB subnetting logic is unified across the board for consistency.
   - Updated PtP subnetting logic for both DC and ISP section for consistency.
-  - Updated diagrams to reflect updated PtP links assignments.
+  - Updated diagrams to reflect updated PtP link assignments.
   - All updates were made based on my real-life continuous improvement work results, in production.
 - 23rd August 2024
 
 
-  - Deleted some remnant of “/127” references.
+  - Deleted some remnants of “/127” references.
   - Minor grammar fixes.
 - 4th October 2024
 
@@ -52,14 +52,16 @@ tags:
 
 
   - Fixed a typo for the OOB layer 3 distribution prefix. Was incorrectly “/52” instead of “/56”.
+- 12th December 2026
+
+
+  - Fixed broken third-party links.
 
 As networks continue to expand, the need for effective management of the Internet Protocol version 6 (IPv6) is becoming increasingly important. This guide is designed for network engineers and operators who are already familiar with the fundamentals and concepts of IPv6 and are looking for a practical guide on implementing an IPv6 architecture and subnetting system. I take an in-depth look at the most efficient ways to ensure a sufficient and future-proofed IPv6 subnetting model on a per-site and per-network segment basis.
 
 For those who need a refresher on the IPv6 fundamentals, there are many [online resources](https://networklessons.com/ipv6/introduction-to-ipv6) available to help.
 
-This article provides a guide to IPv6 architecture and subnetting for network operators and enterprises. It draws upon my experience as an independent consultant and as a friendly peer in various industries, including telecommunications, data centres (DC)/enterprises, and ISPs. Through conversations with other network engineers, I observed resistance to learning the basics of IPv6, or an over-reliance on archaic IPv4 processes. This guide aims to provide a comprehensive overview of IPv6 architecture and subnetting for efficiently deploying IPv6 and *avoiding* the pitfalls of an **IPv4-centric** mindset as elaborated further in the podcast below.
-
-> Embedded media: [Blubrry Podcast Player](https://packetpushers.net/?powerpress_embed=53518-podcast&powerpress_player=mediaelement-audio)
+This article provides a guide to IPv6 architecture and subnetting for network operators and enterprises. It draws upon my experience as an independent consultant and as a friendly peer in various industries, including telecommunications, data centres (DC)/enterprises, and ISPs. Through conversations with other network engineers, I observed resistance to learning the basics of IPv6, or an over-reliance on archaic IPv4 processes. This guide aims to provide a comprehensive overview of IPv6 architecture and subnetting for efficiently deploying IPv6 and *avoiding* the pitfalls of an **IPv4-centric** mindset as elaborated further in the podcast [here](https://packetpushers.net/podcasts/ipv6-buzz/ipb102-the-problem-with-ipv4-thinking/).
 
 The risks associated with an inefficient deployment or management of IPv6 are readily available. From an administrative point of view, it can lead to messy and non-scalable subnetting that results in fragile and unreliable networks. Regarding engineering, it can lead to unjustified use of small subnets and force the need to use Network Address Translation (NAT66) when not required. This goes hand-in-hand with the idea of using Unique Local Addresses (ULAs) when unnecessary – all of which are serious impediments to the ultimate goal of providing an efficient, reliable and scalable network service while preserving the [end-to-end principle](https://en.wikipedia.org/wiki/End-to-end_principle) in the network layer to minimise or eliminate complexities brought about by NAT such as NAT traversal helpers and mechanisms.
 
@@ -67,7 +69,7 @@ Below are some examples of what happens when an organisation tries to deploy IPv
 
 - Without a proper IPv6 subnetting management plan, random IPv6 prefixes/addresses are allocated to Point-to-Point (PtP) links, servers, and other infrastructure, resulting in a chaotic and unmanageable situation. In the long run, this could lead to a ‘race to the bottom’ issue (running out of IPv6 addresses); a situation that must be avoided at all costs to keep the network secure and scalable.
 - A single /64 LAN prefix per customer/CPE or, worse, a much longer (smaller) prefix.
-- A dynamic LAN prefix that changes every time the user reconnects and [breaks connectivity](https://www.6connect.com/blog/is-your-isp-constantly-changing-the-delegated-ipv6-prefix-on-your-cpe-router/).
+- A dynamic LAN prefix that changes every time the user reconnects and [breaks connectivity](https://web.archive.org/web/20250920183052/https://www.6connect.com/blog/is-your-isp-constantly-changing-the-delegated-ipv6-prefix-on-your-cpe-router/).
 - The strange idea that IPv6 is IPv4, and you should use NAT66 to ‘save’ IPv6 addresses. A public example of this is DigitalOcean’s idea of a /124 per VM, and from a shared /64 per DC/rack/network segment.
 - The even stranger idea of using [ULAs](https://blogs.infoblox.com/ipv6-coe/ula-is-broken-in-dual-stack-networks/) in *certain* cases where it is not required.
 
@@ -80,7 +82,7 @@ In short, bad IPv6 architecture and subnetting leads to technical debt for your 
 
 ## Things to keep in mind with IPv6
 
-We need to keep something in mind with IPv6. It is 128 bits in nature, and the mathematical structure of IPv6 allows a [/48 per human for 480 years](https://www.internetsociety.org/deploy360/ipv6/faq/#:~:text=There%20is%20an%20erroneous%20perception%20that%20the%20assignment%20of%20large%20IPv6%20prefixes%20to%20end%20customers%20is%20wasteful%2C%20but%20the%20IPv6%20address%20space%20is%20so%20huge%20that%20it%20has%20been%20calculated%20(by%20Tony%20Hain)%20that%20a%20/48%20could%20be%20assigned%20to%20every%20human%20for%20the%20next%20480%20years%20before%20they%20run%20out.). This means there are no technical justifications for using a prefix delegation smaller than a /56 per customer, which is also documented in [BCOP 690](https://www.ripe.net/publications/docs/ripe-690#4-2-2---48-for-business-customers-and--56-for-residential-customers).
+We need to keep something in mind with IPv6. It is 128 bits in nature, and the mathematical structure of IPv6 allows a [/48 per human for 480 years](https://www.internetsociety.org/deploy360/ipv6/faq/#:~:text=There%20is%20an%20erroneous%20perception%20that%20the%20assignment%20of%20large%20IPv6%20prefixes%20to%20end%20customers%20is%20wasteful%2C%20but%20the%20IPv6%20address%20space%20is%20so%20huge%20that%20it%20has%20been%20calculated%20(by%20Tony%20Hain)%20that%20a%20/48%20could%20be%20assigned%20to%20every%20human%20for%20the%20next%20480%20years%20before%20they%20run%20out.). This means there are no technical justifications for using a prefix delegation smaller than a /56 per customer, which is also documented in [BCOP 690](https://www.ripe.net/publications/docs/ripe-690/#42-prefix-assignment-options).
 
 When deploying IPv6, bear in mind:
 
@@ -143,13 +145,11 @@ My recommendation is to apply for a /32 per Autonomous System Number (ASN), or R
 
 I hope somebody (or myself) eventually submits a policy proposal for making this (/32 minimum per ASN/Member) a reality at the RIR level, at least for APNIC.
 
-You can also check Packet Pusher’s podcast on this subject below for further insights.
-
-> Embedded media: [Blubrry Podcast Player](https://packetpushers.net/?powerpress_embed=54818-podcast&powerpress_player=mediaelement-audio)
+You can also check Packet Pusher’s podcast on this subject [here](https://packetpushers.net/podcasts/ipv6-buzz/ipb120-revisiting-ipv6-address-allocation-whats-the-right-size-for-your-organization/) for further insights.
 
 ## Subnetting guideline
 
-Every network and organization is different, which includes different business models and network architecture and topology. I like to use what I call the geographical denomination model when it comes to IPv6 subnetting, that is, we plan and perform the subnetting based on how your network is set up in the physical world while accounting for future-proofing such as scaling up or down.
+Every network and organisation is different, which includes different business models and network architecture and topology. I like to use what I call the geographical denomination model when it comes to IPv6 subnetting, that is, we plan and perform the subnetting based on how your network is set up in the physical world while accounting for future-proofing such as scaling up or down.
 
 I will show some examples for ISPs/telcos, DC/enterprise from real-life hands-on deployments later in this article.
 
@@ -189,7 +189,7 @@ I will cover this with a real-life, but more generalised example, that’s based
 
 **Context:**
 
-In this real-life example, I decided to use a single /32 for infrastructure/backbone across multiple economies, locations, and sites as it is sufficient for the geographical denomination model of this particular organization. But for the customers, I opted for a dedicated /32 per site to ensure future scalability, with plenty of /48s or /56s routed to them as needed.
+In this real-life example, I decided to use a single /32 for infrastructure/backbone across multiple economies, locations, and sites as it is sufficient for the geographical denomination model of this particular organisation. But for the customers, I opted for a dedicated /32 per site to ensure future scalability, with plenty of /48s or /56s routed to them as needed.
 
 **For the backbone:**
 
@@ -372,11 +372,11 @@ _Figure-3 ISP Topology Example_
 
 ### DC/enterprise
 
-We used static addressing for PtP links, Open Shortest Path First (OSPF) for learning loopback IPs of each device, a combination of eBGP and iBGP for routing everything else and avoiding fully-mesh iBGP, and BGP confederation or route reflectors based on RFC 7938. In simple terms, iBGP is used between loopbacks of adjacent/redundant neighbors forming a horizontal relationship, for example, a set of edge routers each connected to different transits or IXPs. Whereas, eBGP is used between vertical neighbors establishing an upstream/downstream relationship where each of them is in separate Autonomous Systems using a private ASN extended range.
+We used static addressing for PtP links, Open Shortest Path First (OSPF) for learning loopback IPs of each device, a combination of eBGP and iBGP for routing everything else and avoiding fully-mesh iBGP, and BGP confederation or route reflectors based on RFC 7938. In simple terms, iBGP is used between loopbacks of adjacent/redundant neighbours forming a horizontal relationship, for example, a set of edge routers each connected to different transits or IXPs. Whereas, eBGP is used between vertical neighbours establishing an upstream/downstream relationship where each of them is in separate Autonomous Systems using a private ASN extended range.
 
 For OOB, we used SLAAC + EUI-64 to auto-generate addresses on network devices and hosts on the OOB VLAN that are easily mappable to their MAC addresses. This means our routers, switches, server nodes, Power Distribution Units (PDUs), and so on, all received a /128 Global Unicast Address (GUA) via SLAAC through the rack-specific OOB switch, which then obtains connectivity from the OOB distribution switch in the OOB rack. For production or main VLANs (customer VMs or machines), you should avoid EUI-64.
 
-Although I have not deployed this configuration using DHCPv6 address assignment and prefix delegation in a DC/enterprise, it is a perfectly valid solution if you prefer stateful control over how hosts obtain their addresses and also for Authentication, Authorization, and Accounting (AAA) purposes.
+Although I have not deployed this configuration using DHCPv6 address assignment and prefix delegation in a DC/enterprise, it is a perfectly valid solution if you prefer stateful control over how hosts obtain their addresses and also for Authentication, Authorisation, and Accounting (AAA) purposes.
 
 ### ISP
 
@@ -470,7 +470,7 @@ Although IPv6 security is a subject on its own, and therefore is not the focus o
 
 ## Conclusion
 
-I will emphasize again that these are general guidelines and examples. Every organization can subnet things differently, but you should aim to ensure your backbone and customers get sufficient and persistent (static) subnets that are scalable for decades to come by. BCOP-690 is not a silver bullet for every scenario, but it, along with this article, serves as thorough end-to-end guidelines to help you reach the best-practices compliant design and architecture for your network and business needs.
+I will emphasize again that these are general guidelines and examples. Every organisation can subnet things differently, but you should aim to ensure your backbone and customers get sufficient and persistent (static) subnets that are scalable for decades to come by. BCOP-690 is not a silver bullet for every scenario, but it, along with this article, serves as thorough end-to-end guidelines to help you reach the best-practices compliant design and architecture for your network and business needs.
 
 Ideally, NAT66/NPTv6 should be avoided to the maximum possible extent as both defeat the purpose of native IPv6 (which is only possible in a network that complies with best practices) and only adds additional overhead to the network.
 
