@@ -2,9 +2,10 @@
 
 ## Current Objective
 
-Keep the archive outside the affected Pillow ImageMath path and replace the
-affected pin once a fixed stable release is available. Preserve the original
-media, the hash lock, deployment gates and verified snapshot provenance.
+Publish a read-only trial of security-only dependency decisions in the public
+archive. Keep merges manual until regression tests and one genuine eligible
+live trial have been independently verified. No stored credentials, simulated
+production vulnerability, private changes or manual backup.
 
 ## Work and Completion Gates
 
@@ -30,13 +31,17 @@ media, the hash lock, deployment gates and verified snapshot provenance.
    capture, keep policy fixed and test broken conversions separately.
 8. Complete: [source audit release](https://github.com/daryll-swer/daryllswer.com-archive/pull/7)
    reached `92a1de8`; the next scheduled reconciliation and Pages succeeded.
-9. Implemented locally: restrict Pillow decoders and test the ImageMath
-   boundary. Require independent review, green PR checks and successful CI
-   and Pages deployment for the exact merged revision. Record the result
-   on the release PR, not in an extra deployment. No workflow dispatch.
+9. Complete: [decoder boundaries and release evidence](https://github.com/daryll-swer/daryllswer.com-archive/pull/8#issuecomment-8179398111)
+   reached `f1c3aa0`. This is not a Pillow version upgrade.
 10. Pending upstream: verify the patched stable distribution, update the
     direct requirement and hash lock together and check both Dependabot
     manifests. Verify the normal scheduled snapshot after deployment.
+11. Implemented: [security trial](docs/MIRRORING.md#security-update-dry-run)
+    and refusal tests. Verify independent review, PR checks, CI and Pages
+    for the release via the ledger's evidence links.
+12. Pending: verify a real eligible Dependabot security PR in report-only
+    mode. Ordinary updates and synthetic tests cannot satisfy this gate.
+    A later reviewed change is required to enable any automated writes.
 
 ## Owner Follow-ups
 
@@ -58,6 +63,8 @@ Historical approvals are evidence, not permission for a new consequential action
 
 ## Next Pickup
 
+Check the public trial release and [live evidence requirements](docs/MIRRORING.md#security-update-dry-run)
+before considering activation. Do not treat a green report as approval.
 Read [AGENTS.md](AGENTS.md), then this plan and
 [the current ledger](IMPLEMENTATION_STATUS.md). Inspect current Git and remote
 state before continuing. Check the [Pillow advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)

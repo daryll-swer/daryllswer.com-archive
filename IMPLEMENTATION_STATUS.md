@@ -1,5 +1,22 @@
 # Current Implementation Status
 
+## Security Update Trial, 29 December 2026
+
+- [Report-only evaluator](docs/MIRRORING.md#security-update-dry-run) and
+  security-only groups added. No merge permission or stored credential.
+  PR CI identifies the checked-out merge separately from the PR head.
+- All 13 targeted tests passed, including service errors, stale evidence,
+  forged identities, a routine bump fixing an advisory and refusal of
+  unrelated changes. The four installed pins matched all 301 PyPI file
+  hashes at inspection. The Pillow advisory still listed no first fix.
+- Review identified two cases for refusal: a first fix from a different
+  affected range and a target flagged outside reviewed advisories. Coverage
+  now includes ambiguous ranges, unreviewed advisories and malware reports.
+- Check the [release PR](https://github.com/daryll-swer/daryllswer.com-archive/pulls?q=is%3Apr+head%3Acodex%2Fsecurity-pr-dry-run+base%3Amain)
+  for review and exact-revision CI/Pages evidence. The first eligible
+  [live report](https://github.com/daryll-swer/daryllswer.com-archive/actions/workflows/security-update-dry-run.yml)
+  and its independent verification are pending. All merges remain manual.
+
 ## Pillow Advisory, 29 December 2026
 
 - [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)

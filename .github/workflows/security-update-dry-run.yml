@@ -1,0 +1,34 @@
+name: Security update dry run
+
+on:
+  workflow_run:
+    workflows: ["Read-only CI"]
+    types: [completed]
+    branches: ["dependabot/pip/**"]
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+jobs:
+  assess:
+    if: >-
+      github.repository == 'daryll-swer/daryllswer.com-archive' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # workflow_run uses the default branch. Never run PR code or consume
+      # its artefacts, caches or installation environment in this job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: scripts/security_update.py
+          sparse-checkout-cone-mode: false
+      - name: Evaluate without merging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -IB scripts/security_update.py

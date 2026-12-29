@@ -243,6 +243,22 @@ flowchart LR
   the manual procedure in `docs/SEO_RECOVERY.md`; this avoids treating a
   restored, redirected, or hijacked endpoint as authoritative automatically.
 
+## Dependency Security Trial
+
+The public [security trial](docs/MIRRORING.md#security-update-dry-run)
+observes completed pip PR checks. The ordinary read-only CI job records
+the actual test merge and PR number before installing PR dependencies.
+A separate read-only `workflow_run` checks out just the evaluator from
+the default branch. It consumes GitHub API data, not code, caches, logs or
+artefacts from the PR. It has no merge path or activation switch.
+
+Eligibility needs both the signed Dependabot security group and independent
+version evidence. Compare complete root trees, replace only the selected pin
+and hash stanza, and bind the result to the verified PR, CI attempt, tested
+merge parents and current main. GitHub and PyPI are trust dependencies;
+file hashes establish agreement with the registry, not that a package is
+safe to execute. Missing or inconsistent evidence cannot qualify.
+
 ## Canonical Drift Automation
 
 - `.github/workflows/canonical-drift.yml` runs a low-frequency weekly check and

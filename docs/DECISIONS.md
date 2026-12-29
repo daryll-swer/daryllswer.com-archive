@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-12-29: Security Updates Start With a Read-Only Trial
+
+- Limit the prospective exception to manual merging to eligible public
+  Python security fixes. Routine upgrades, major versions, workflow actions
+  and private tooling stay manual. Until activation **all** merges stay manual.
+- Use GitHub's [security-only groups](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#groups)
+  and [public advisories](https://docs.github.com/en/rest/security-advisories/global-advisories)
+  without a stored token or a new service. A routine bump can incidentally fix
+  an advisory; neither version comparison nor a PR label proves provenance.
+- Require passing regression tests and [one independently verified live
+  trial](MIRRORING.md#security-update-dry-run) before reviewing activation.
+  Prefer manual review to guessing when upstream metadata or APIs change.
+  No automatic transition or change to branch policy in this phase.
+
 ## 2026-11-20: Human-First Entry Point and Durable Handoff
 
 - Keep the README concise for human visitors: title and labelled archive link
