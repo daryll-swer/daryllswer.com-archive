@@ -1471,13 +1471,13 @@ def validate_brand_assets(errors: list[str]) -> dict | None:
     previous_pixel_limit = Image.MAX_IMAGE_PIXELS
     Image.MAX_IMAGE_PIXELS = 150_000_000
     try:
-        with Image.open(favicon_source_path) as image:
+        with Image.open(favicon_source_path, formats=("PNG",)) as image:
             if image.format != "PNG" or image.size != (favicon.get("width"), favicon.get("height")):
                 errors.append("Pages favicon source format or dimensions do not match its manifest")
-        with Image.open(favicon_derivative_path) as image:
+        with Image.open(favicon_derivative_path, formats=("PNG",)) as image:
             if image.format != "PNG" or image.size != (PAGES_FAVICON_SIZE, PAGES_FAVICON_SIZE):
                 errors.append("Prepared Pages favicon derivative must be a 512 px PNG")
-        with Image.open(favicon_output_path) as image:
+        with Image.open(favicon_output_path, formats=("PNG",)) as image:
             if image.format != "PNG" or image.size != (PAGES_FAVICON_SIZE, PAGES_FAVICON_SIZE):
                 errors.append("Pages favicon derivative must be a 512 px PNG")
     except Exception as exc:

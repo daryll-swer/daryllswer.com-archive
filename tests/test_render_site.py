@@ -1,3 +1,4 @@
+import hashlib
 import importlib.util
 import json
 import shutil
@@ -5,8 +6,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import warnings
 from pathlib import Path
 from unittest.mock import patch
+
+from PIL import Image
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +30,52 @@ def load_script(name: str, filename: str):
 RENDER = load_script("render_site_open_graph", "render-site.py")
 VALIDATOR = load_script("validate_site_open_graph", "validate-mirror.py")
 SYNC = load_script("sync_site_test", "sync-wordpress-posts.py")
+
+
+class ImageDimensionTests(unittest.TestCase):
+    def test_download_preserves_bytes_when_optional_probe_raises_a_warning(self):
+        with tempfile.TemporaryDirectory() as directory, Image.new("RGB", (3, 2)) as image:
+            root = Path(directory)
+            fixture = root / "source.png"
+            image.save(fixture)
+            body = fixture.read_bytes()
+            with (
+                patch.object(SYNC, "request", return_value=(body, {"Content-Type": "image/png"})),
+                patch.object(SYNC, "relpath", side_effect=lambda path: path.relative_to(root).as_posix()),
+                patch.object(Image, "MAX_IMAGE_PIXELS", 4),
+                warnings.catch_warnings(),
+            ):
+                warnings.simplefilter("error", Image.DecompressionBombWarning)
+                asset = SYNC.download_asset("https://example.com/image.png", root / "assets", "inline")
+            self.assertEqual((asset["width"], asset["height"]), (None, None))
+            self.assertEqual(asset["sha256"], hashlib.sha256(body).hexdigest())
+            self.assertEqual((root / asset["local_path"]).read_bytes(), body)
+
+    def test_validator_restricts_all_favicon_reads_to_png(self):
+        paths = {
+            ROOT / VALIDATOR.PAGES_FAVICON_SOURCE_PATH,
+            ROOT / VALIDATOR.PAGES_FAVICON_DERIVATIVE_PATH,
+            ROOT / VALIDATOR.PAGES_FAVICON_OUTPUT_PATH,
+        }
+        errors = []
+        with patch.object(Image, "open", wraps=Image.open) as opened:
+            VALIDATOR.validate_brand_assets(errors)
+        self.assertEqual(errors, [])
+        self.assertEqual({call.args[0] for call in opened.call_args_list}, paths)
+        for call in opened.call_args_list:
+            self.assertEqual(call.kwargs.get("formats"), ("PNG",))
+
+    def test_dimension_probe_uses_only_audited_decoders_and_preserves_bytes(self):
+        with tempfile.TemporaryDirectory() as directory, Image.new("RGB", (3, 2)) as image:
+            # Use the same misleading suffix for every format. Only the bytes count.
+            path = Path(directory) / "media.png"
+            for fmt in ("PNG", "JPEG", "WEBP", "GIF", "AVIF", "TIFF"):
+                with self.subTest(format=fmt):
+                    image.save(path, format=fmt)
+                    original = path.read_bytes()
+                    expected = (None, None) if fmt == "TIFF" else (3, 2)
+                    self.assertEqual(SYNC.image_dimensions(path), expected)
+                    self.assertEqual(path.read_bytes(), original)
 
 
 class RenderSiteOfflineTests(unittest.TestCase):

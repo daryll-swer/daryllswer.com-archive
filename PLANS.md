@@ -2,10 +2,9 @@
 
 ## Current Objective
 
-Validate the mirror against the verified source for each revision. Correct
-the podcast test and workbook reference check, and audit the public codebase
-for other assumptions about changing articles. Keep safety, integrity,
-rights, recovery and publication rules intact.
+Keep the archive outside the affected Pillow ImageMath path and replace the
+affected pin once a fixed stable release is available. Preserve the original
+media, the hash lock, deployment gates and verified snapshot provenance.
 
 ## Work and Completion Gates
 
@@ -29,10 +28,15 @@ rights, recovery and publication rules intact.
 7. Complete locally: audit capture, conversion, rendering, validation,
    tests, workflows and preservation. Check variable content against each
    capture, keep policy fixed and test broken conversions separately.
-8. Release gate: require independent review, green PR checks and the exact
-   merged revision's CI and Pages deployment. Verify the published guide
-   against its saved links and check both sheet routes. Record the result
+8. Complete: [source audit release](https://github.com/daryll-swer/daryllswer.com-archive/pull/7)
+   reached `92a1de8`; the next scheduled reconciliation and Pages succeeded.
+9. Implemented locally: restrict Pillow decoders and test the ImageMath
+   boundary. Require independent review, green PR checks and successful CI
+   and Pages deployment for the exact merged revision. Record the result
    on the release PR, not in an extra deployment. No workflow dispatch.
+10. Pending upstream: verify the patched stable distribution, update the
+    direct requirement and hash lock together and check both Dependabot
+    manifests. Verify the normal scheduled snapshot after deployment.
 
 ## Owner Follow-ups
 
@@ -56,14 +60,14 @@ Historical approvals are evidence, not permission for a new consequential action
 
 Read [AGENTS.md](AGENTS.md), then this plan and
 [the current ledger](IMPLEMENTATION_STATUS.md). Inspect current Git and remote
-state before continuing. The 8 December backup did not start on a runner;
-the cause is not confirmed. At the next normal scheduled backup, verify the
-package against its selected, successfully deployed public revision. Compare
-that revision to current public `main` and verify the reviewed `lxml` and
-`nh3` locks. Compare differently numbered historical revisions by content,
-not by ancestry to superseded commit IDs.
-If the runner remains blocked and included allowance is available, prepare
-a GitHub Support report for owner review. Do not dispatch extra runs.
+state before continuing. Check the [Pillow advisory](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+and [release history](https://pypi.org/project/pillow/#history) before
+updating the [locked dependencies](docs/MIRRORING.md#maintainer-workflow).
+Keep the alerts open until the affected versions are replaced. Verify the
+next normal backup against its recorded deployed revision, compare to public
+`main` and check the reviewed locks. A blocked run leaves the previous
+snapshot intact. If a runner is still blocked with included usage available,
+prepare a GitHub Support report for owner review. Do not dispatch extra runs.
 Compare the next three normal canonical runs before proposing more audit
 optimisation; use the 30 November and 7 December timings in the ledger.
 

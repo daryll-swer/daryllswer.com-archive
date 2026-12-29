@@ -1,5 +1,26 @@
 # Current Implementation Status
 
+## Pillow Advisory, 29 December 2026
+
+- [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+  affects ImageMath integer arithmetic. The archive pins Pillow 13.0.0.
+  [Upstream merged the fix](https://github.com/python-pillow/Pillow/pull/10641)
+  but the advisory and PyPI did not list a patched release at review time.
+  The public entry point and lock account for two reports. Their snapshot
+  copies are recovery data; the backup workflow does not install them.
+- No ImageMath use found in the archive scripts. On `5ec910d`, benign TIFF
+  bytes named as PNG reached both the optional dimension probe and the
+  favicon decoder. The weekly audit already rejected them. Decoder limits
+  and a regression against direct ImageMath imports are defence in depth,
+  not a patch to Pillow. The version update remains pending in [PLANS.md](PLANS.md).
+- Local checks on CPython 3.12 with the hash lock: 211 tests passed,
+  including offline restore, both TIFF regressions and optional dimension
+  failure under strict warnings. All 71 stored image records matched their
+  dimensions and SHA-256; two existing large-image warnings remained. The
+  dimension pass did not load ImageMath. Compilation, offline validation
+  (zero errors and warnings), public-safety scanning and whitespace checks
+  passed. Rendering all 19 articles left generated files unchanged.
+
 ## Source-Driven Validation Audit
 
 - The [21 December sync](https://github.com/daryll-swer/daryllswer.com-archive/actions/runs/50780068121)

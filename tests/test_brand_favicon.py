@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from PIL import Image
 
@@ -106,6 +107,19 @@ class BrandFaviconTests(unittest.TestCase):
         self.assertEqual(asset["sha256"], master_checksum)
         self.assertEqual(asset["pages_derivative"]["source_sha256"], master_checksum)
         self.assertEqual(asset["pages_derivative"]["sha256"], derivative_checksum)
+
+    def test_non_png_master_never_calls_tiff_decoder_or_replaces_derivative(self):
+        PREPARE.prepare(self.root)
+        previous = self.manifest(), self.derivative.read_bytes()
+        with Image.new("RGB", (8, 8)) as image:
+            image.save(self.source, format="TIFF")
+        decoder, accept = Image.OPEN["TIFF"]
+        spy = mock.Mock(wraps=decoder)
+        with mock.patch.dict(Image.OPEN, {"TIFF": (spy, accept)}):
+            with self.assertRaisesRegex(ValueError, "must be a PNG"):
+                PREPARE.prepare(self.root)
+        spy.assert_not_called()
+        self.assertEqual((self.manifest(), self.derivative.read_bytes()), previous)
 
     def test_master_change_prepares_once_and_tampering_fails_closed(self):
         PREPARE.prepare(self.root)

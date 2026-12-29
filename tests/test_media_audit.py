@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import hashlib
 import io
 import json
@@ -52,6 +53,27 @@ def png_bytes(colour: str = "red", size: tuple[int, int] = (3, 2)) -> bytes:
     stream = io.BytesIO()
     image.save(stream, format="PNG")
     return stream.getvalue()
+
+
+class PillowBoundaryTests(unittest.TestCase):
+    def test_archive_scripts_do_not_import_pillow_image_math(self) -> None:
+        # GHSA-rr9w-vmjp-9cg9 affects arithmetic, not ordinary image decoding.
+        # Check direct imports, including aliases, without exercising the defect.
+        scripts = Path(__file__).resolve().parents[1] / "scripts"
+        for path in scripts.rglob("*.py"):
+            for node in ast.walk(ast.parse(path.read_bytes(), filename=str(path))):
+                if isinstance(node, ast.Import):
+                    names = [item.name for item in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    names = [f"{node.module}.{item.name}" for item in node.names]
+                else:
+                    continue
+                for name in names:
+                    self.assertNotIn(
+                        ".".join(name.split(".")[:2]),
+                        {"PIL.ImageMath", "PIL._imagingmath", "PIL.*"},
+                        f"{path.name}:{node.lineno}: review Pillow arithmetic before use",
+                    )
 
 
 class MediaAuditTests(unittest.TestCase):
@@ -273,6 +295,11 @@ class MediaAuditTests(unittest.TestCase):
             self.fetch_bytes(data, "image/png", content_length=len(data) + 1)
 
     def test_real_fetch_path_rejects_html_malformed_and_unsafe_formats(self) -> None:
+        tiff = io.BytesIO()
+        with Image.new("RGB", (3, 2)) as image:
+            image.save(tiff, format="TIFF")
+        with self.assertRaisesRegex(ValueError, "invalid or unsafe image"):
+            self.fetch_bytes(tiff.getvalue(), "image/png")
         with self.assertRaisesRegex(ValueError, "unsupported image MIME"):
             self.fetch_bytes(b"<html>denied</html>", "text/html")
         with self.assertRaisesRegex(ValueError, "invalid or unsafe image"):

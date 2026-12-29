@@ -131,6 +131,20 @@ lockfile with `python -m pip install --require-hashes -r requirements-lock.txt`.
 review its changes together with the regenerated lockfile. Do not replace an
 existing environment without checking whether it is used by another task.
 
+For a dependency advisory, check the affected API as well as the installed
+version. A merged upstream fix is not a released package. When a fixed
+stable version is available, review the upstream advisory and release,
+update `requirements.in` and regenerate the hash lock as described in its
+header. Keep `requirements.txt` as the hash-enforcing entry point. Test a
+clean install and the checks below, then verify CI, Pages and both public
+manifest alerts for the merged revision.
+
+The [preservation snapshot](PRESERVATION.md) copies these files as data.
+Never edit its requirements independently. After the next successful
+scheduled publication, verify the recorded public revision, compare the
+dependency files to that revision and recheck the backup alerts. Treat
+historical pins as evidence, not approval to install them on restore.
+
 Use these commands when refreshing or validating the archive, passing
 `PYTHON=<environment-python>` to Make when the environment is not activated:
 

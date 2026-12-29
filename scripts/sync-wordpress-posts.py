@@ -23,6 +23,7 @@ import urllib.request
 from pathlib import Path
 
 from article_evidence import verify_article_capture
+from image_formats import ALLOWED_IMAGE_FORMATS
 from rights_policy import (
     RIGHTS_FIELDS,
     load_rights_registry as load_policy_rights_registry,
@@ -497,12 +498,15 @@ def featured_candidate(post: dict, canonical_meta: dict, page_html: str) -> tupl
 
 
 def image_dimensions(path: Path) -> tuple[int | None, int | None]:
+    """Read optional dimensions without probing decoders outside the media policy."""
     if Image is None:
         return None, None
     try:
-        with Image.open(path) as img:
+        with Image.open(path, formats=ALLOWED_IMAGE_FORMATS) as img:
             return int(img.width), int(img.height)
     except Exception:
+        # Probes are best-effort even if warnings are errors. Only the separate
+        # media audit can report a successful validation of the served bytes.
         return None, None
 
 

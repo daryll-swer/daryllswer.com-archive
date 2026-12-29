@@ -374,6 +374,12 @@ Networks repost while its registered original remains active.
   Full validation and hashing run inside the bounded request worker; only a
   digest and byte count cross the process boundary after success. Local audit
   hashes are streamed and reused within the audit, not across runs.
+- The synchroniser's optional dimension probe and the weekly audit share
+  [one raster format list](scripts/image_formats.py). Pass it to Pillow
+  before opening the input. The probe leaves dimensions unknown for other
+  formats; it does not rewrite bytes or substitute for full audit validation.
+  Brand preparation and verification use only the PNG decoder. These paths
+  need no Pillow ImageMath operations.
 - Version-3 action plans carry asset paths and old/new hashes. Media-only
   changes join the atomic staging batch; identity/content and downloaded
   hashes must still match before replacement. Media drift cannot authorise
