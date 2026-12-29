@@ -13,7 +13,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,9 +66,11 @@ def render_derivative(source_path: Path) -> bytes:
     previous_pixel_limit = Image.MAX_IMAGE_PIXELS
     Image.MAX_IMAGE_PIXELS = 150_000_000
     try:
-        with Image.open(source_path) as source:
-            if source.format != "PNG":
-                raise ValueError("proprietary brand favicon source must be a PNG")
+        try:
+            source_image = Image.open(source_path, formats=("PNG",))
+        except UnidentifiedImageError as exc:
+            raise ValueError("proprietary brand favicon source must be a PNG") from exc
+        with source_image as source:
             if source.width != source.height:
                 raise ValueError("proprietary brand favicon source must be square")
             rendered = source.convert("RGBA")

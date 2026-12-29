@@ -23,6 +23,8 @@ from typing import Any
 
 from PIL import Image, UnidentifiedImageError
 
+from image_formats import ALLOWED_IMAGE_FORMATS, FORMAT_MIME
+
 ROOT = Path(__file__).resolve().parents[1]
 MAX_FILE_BYTES = 32 * 1024 * 1024
 MAX_TOTAL_BYTES = 256 * 1024 * 1024
@@ -39,14 +41,6 @@ MAX_IMAGE_FRAMES = 1000
 ALLOWED_HOSTS = {"www.daryllswer.com", "daryllswer.com"}
 APPROVED_EXTERNAL_MEDIA_URLS = {
     "https://www.ripe.net/about-us/press-centre/IPv6Chart_2015.png",
-}
-ALLOWED_IMAGE_FORMATS = ("PNG", "JPEG", "WEBP", "GIF", "AVIF")
-FORMAT_MIME = {
-    "PNG": {"image/png"},
-    "JPEG": {"image/jpeg", "image/jpg"},
-    "WEBP": {"image/webp"},
-    "GIF": {"image/gif"},
-    "AVIF": {"image/avif"},
 }
 
 
