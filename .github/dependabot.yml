@@ -5,6 +5,20 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
+    # One group per direct package. Routine updates never use these groups.
+    groups:
+      security-jsonschema:
+        applies-to: security-updates
+        patterns: ["jsonschema"]
+      security-lxml:
+        applies-to: security-updates
+        patterns: ["lxml"]
+      security-nh3:
+        applies-to: security-updates
+        patterns: ["nh3"]
+      security-pillow:
+        applies-to: security-updates
+        patterns: ["pillow", "Pillow"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

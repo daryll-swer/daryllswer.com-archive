@@ -135,6 +135,11 @@ short agent pointer at the bottom.
 - Publish through the validated Pages artefact workflow and verify the deployed
   revision separately from reconciliation. Keep Actions SHA-pinned and Python
   dependencies hash-locked; dependency PRs require review.
+- [Security update trial](docs/MIRRORING.md#security-update-dry-run) is
+  report-only. A successful job is not eligibility, approval or permission
+  to merge. Do not enable automated writes without verified regression and
+  genuine eligible live evidence plus a separately reviewed activation.
+  Never run PR code in the decision job or patch a preservation snapshot.
 - Run `make render-site` after sync changes that affect public article
   rendering, site navigation, copied media, or spreadsheet artefact links.
 - Remote destructive GitHub actions require explicit owner confirmation:

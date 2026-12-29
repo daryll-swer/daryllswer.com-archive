@@ -171,6 +171,51 @@ first.
 
 For a portable local snapshot, follow [PRESERVATION.md](PRESERVATION.md).
 
+## Security Update Dry Run
+
+Open [Security update dry run](https://github.com/daryll-swer/daryllswer.com-archive/actions/workflows/security-update-dry-run.yml)
+after a public Dependabot pip PR completes Read-only CI. This is a report,
+not a required check or a merge bot. **Read the job summary.** A green run
+can say **Manual review**. Failed, missing or skipped runs never qualify.
+Continue reviewing and merging PRs manually.
+
+The [evaluator](../scripts/security_update.py) uses only GET requests and
+the job's temporary read token for this repository. It checks:
+
+- A same-repository, single verified Dependabot commit from current main,
+  with the package-specific security group in signed metadata. A title,
+  label, branch name or routine update alone is insufficient.
+- One stable patch or minor upgrade for `jsonschema`, `lxml`, `nh3` or
+  `Pillow`. Only the version in `requirements.in` and its matching block
+  in `requirements-lock.txt` may change. All SHA-256 values must match the
+  full set of files on the [PyPI release](https://docs.pypi.org/api/json/).
+- A reviewed, active GitHub advisory affecting the previous version and
+  identifying the proposed version as a first fix for that same range.
+  Ambiguous ranges and unsupported version syntax require review. No
+  reviewed, unreviewed or malware advisory may be active on the target;
+  PyPI vulnerability reports and yanked distributions also block it.
+- The latest successful CI attempt for that head, including the precise
+  checkout, lock, regression, integrity, safety and generation checks.
+  Stale base, head or test merge means review again.
+
+**First live trial.** Use a genuine eligible security PR while still open.
+Do not fabricate a vulnerability, retag a routine update or dispatch a
+backup. Compare the **Eligible in dry run only** report to the signed
+commit, complete file diff, public advisory, registry hashes, CI steps
+and current GitHub refs. Verify that the trial made no changes. Record
+the PR and run links, attempt, base/head/test merge SHAs, advisory and
+independent result in the release record. A test fixture cannot substitute.
+If blocked, check the reported reason and service availability, review the
+PR manually and wait for qualifying evidence. Do not relax a gate to clear it.
+
+**Activation is separate.** Require reviewed evidence and a new reviewed
+change that prevents a concurrent base or head change from passing stale
+checks. A past report or a head-only API guard is insufficient. Preserve
+the canonical writer. Prove fresh CI and Pages run for the actual merged
+SHA, including a failed deploy and retry: a [job-token push](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow)
+does not normally start push workflows. Confirm the next normal verified
+backup as described above. The trial cannot perform any of these writes.
+
 ## Canonical Drift Automation
 
 `.github/workflows/canonical-drift.yml` runs the public canonical drift check
